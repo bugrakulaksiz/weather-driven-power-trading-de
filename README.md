@@ -1,42 +1,48 @@
 # Weather-Driven Power Trading: Germany
 
-**How much of the German electricity price does the weather explain, and can a trader turn day-ahead weather forecasts into money?**
+[![tests](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/tests.yml/badge.svg)](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/tests.yml)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bugrakulaksiz/weather-driven-power-trading-de/blob/main/notebooks/walkthrough.ipynb)
 
-The project follows one chain from start to finish:
+**How much of the German electricity price does the weather explain, and can a trader turn day-ahead weather
+forecasts into money?**
+
+The project follows one chain from start to finish, with hourly data for Germany-Luxembourg from 2019 to October 2026:
 
 **weather forecast → wind and solar generation → residual load → price forecast → battery trading decision → result in €**
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
-> **Status:** phases 0–4 are finished (data, market analysis, price forecasting, battery trading); phase 5 (presentation) is next.
+## Results at a glance
 
-## Roadmap
+1. **The weather explains renewable output, and the forecast already knows it the day before.** An ERA5 wind index
+   correlates 0.89–0.93 with German wind generation in every year 2019–2026 (solar: 0.98); the forecast made a day
+   ahead does almost as well (0.88).
+2. **Gas sets the price level; wind and solar push it down.** From 2019 to 2026 the mean price rose by 76 €/MWh:
+   higher fuel costs added 97, more wind and solar took away 21. The cost of gas-fired power, read from power prices
+   alone, doubled during 2026 (102 → 220 €/MWh) as the gas price rose.
+3. **Solar is cannibalising its own value.** Solar earned 93 % of the average price in 2019 and 52 % in 2025, when a
+   quarter of its output was sold at negative prices; 92 % of negative-price hours now fall around midday.
+4. **Calm winter days are expensive, and predictable.** Winter days with less than 4 m/s of wind traded at 1.44 times
+   their monthly median; the day-ahead forecast flagged 31 of 32 such "Dunkelflaute" days in the last two winters.
+5. **A forecast that uses only what is known before the auction beats the naive benchmark by 29 %** (MAE 20.6 vs
+   29.1 €/MWh, 22 months walk-forward), and its calibrated 80 % ranges are a third narrower than a naive range at
+   the same reliability.
+6. **In euros:** a 1 MW / 2 MWh battery planning with the forecast earns 92 % of the perfect-foresight profit, about
+   5.5 k€ per year more than planning with yesterday's prices (9.5 k€ for a 4-hour battery). The extra comes mostly
+   on days when the wind changes.
 
-| Phase | Content | Status |
-|---|---|---|
-| 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
-| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
-| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
-| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
-| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in €; cautious planning with the forecast ranges; sensitivity to the battery assumptions | ✅ Done |
-| 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
+![Battery profit by strategy](figures/fig15_battery_profit_by_strategy.png)
 
-## Pilot study: Germany 2024
+## Try it
 
-Seven small scripts in [`pilot/`](pilot/) with public hourly data for 2024.
+- **In the browser:** the Colab notebook reproduces the main results in about five minutes (button above).
+- **On your computer:** the hourly table is published in [`data/published/`](data/published/), so the analysis runs
+  without the slow downloads: `python scripts/00_use_published_data.py`, then the steps 05–12 (see
+  [How to run the project](#how-to-run-the-project)).
+- Every push runs the 34 automated tests on GitHub Actions; they check, among other things, that no forecast uses
+  information from the future and that the battery never breaks its physical limits.
 
-- **Price follows residual load along the merit order** (correlation 0.79). Residual load = load − wind − solar: the demand that coal and gas plants must cover.
-- **Weather explains renewable output.** A wind index (mean 100 m ERA5 wind speed at six northern points) correlates 0.91 with German wind generation; a solar index (four southern points) 0.98 with solar generation.
-- **Windy days are cheap.** The windiest 20 % of days averaged 55.0 €/MWh, the calmest 20 % 105.6 €/MWh.
-- **Negative prices are a solar-noon effect.** 457 hours had negative prices; 77 % of them fell between 10:00 and 17:00 local time, when solar output averaged 23.9 GW (year average 6.8 GW).
-- **Weather helps forecast the price.** Trained on January–September and tested on October–December 2024, a gradient-boosting model with weather, calendar and the last 7 days' price level had a mean absolute error of 28.6 €/MWh, 24 % lower than "same hour yesterday" (37.7).
-
-![Price vs residual load](pilot/figures/fig1_price_vs_residual_load.png)
-![Calm vs windy days](pilot/figures/fig4_calm_vs_windy_days.png)
-
-All pilot figures: [`pilot/figures/`](pilot/figures/).
-
-## Phase 1 results: the data
+## 1. Data
 
 One hourly table, 1 January 2019 to 31 October 2026 (68,664 hours, German local time), with three kinds of columns:
 market data (`price_eur_mwh`, `*_gw`), the weather that actually happened (`*_era5`) and the day-ahead weather
@@ -76,7 +82,7 @@ behind it, not in the weather. A price model trained on 2024 and tested on 2025�
 under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias about ±0.3 °C in every
 quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
 
-## Phase 2 results: how the price is formed
+## 2. Market analysis: how the price is formed
 
 `scripts/05_merit_order.py`
 
@@ -149,7 +155,7 @@ a row. 2019–2026 had 23 such events (55 days).
 ![Dunkelflaute December 2024](figures/fig07_dunkelflaute_december_2024.png)
 ![Price by winter wind](figures/fig08_price_by_winter_wind.png)
 
-## Phase 3 results: forecasting tomorrow's prices
+## 3. Forecasting tomorrow's prices
 
 `scripts/08_price_forecast.py`, `scripts/09_forecast_errors.py`, `scripts/10_price_intervals.py`
 
@@ -219,7 +225,7 @@ one to three months were tried and gave 75.7–78.0 % coverage; three months is 
 ![Forecast error by hour](figures/fig11_forecast_error_by_hour.png)
 ![Typical forecast week](figures/fig12_typical_forecast_week.png)
 
-## Phase 4 results: what the forecast is worth in euros
+## 4. Battery trading: what the forecast is worth in euros
 
 `scripts/11_battery_trading.py`, `scripts/12_battery_risk_and_sensitivity.py`
 
@@ -272,23 +278,63 @@ wear cost (0–25 €/MWh) change total profit by −16 % to +12 % but the forec
 ![Cautious planning](figures/fig18_cautious_battery_planning.png)
 ![Battery sensitivity](figures/fig19_battery_sensitivity.png)
 
+## Limitations
+
+- **Hourly resolution.** The day-ahead auction has been quarter-hourly since October 2025; the project averages to
+  hours.
+- **Weather at 15 points.** The wind, solar and temperature indices average 15 representative points, not the whole
+  country or the actual turbine and panel locations; part of the remaining forecast error comes from this.
+- **Short forecast archive.** Archived forecasts start in March 2024, so forecast-based results rest on about two
+  and a half years, with two winters.
+- **No fuel price data.** Gas and CO2 prices enter only through recent power prices (the implied cost of gas-fired
+  power); a sudden fuel price move is learned with a delay, which also makes the forecast ranges lag (2026).
+- **Simplified battery.** Day-ahead market only (no intraday or balancing markets), no influence on prices, empty at
+  the start and end of each day, no investment costs.
+
+## Background: the 2024 pilot study
+
+Seven small scripts in [`pilot/`](pilot/) with public hourly data for 2024.
+
+- **Price follows residual load along the merit order** (correlation 0.79). Residual load = load − wind − solar: the demand that coal and gas plants must cover.
+- **Weather explains renewable output.** A wind index (mean 100 m ERA5 wind speed at six northern points) correlates 0.91 with German wind generation; a solar index (four southern points) 0.98 with solar generation.
+- **Windy days are cheap.** The windiest 20 % of days averaged 55.0 €/MWh, the calmest 20 % 105.6 €/MWh.
+- **Negative prices are a solar-noon effect.** 457 hours had negative prices; 77 % of them fell between 10:00 and 17:00 local time, when solar output averaged 23.9 GW (year average 6.8 GW).
+- **Weather helps forecast the price.** Trained on January–September and tested on October–December 2024, a gradient-boosting model with weather, calendar and the last 7 days' price level had a mean absolute error of 28.6 €/MWh, 24 % lower than "same hour yesterday" (37.7).
+
+![Price vs residual load](pilot/figures/fig1_price_vs_residual_load.png)
+![Calm vs windy days](pilot/figures/fig4_calm_vs_windy_days.png)
+
+All pilot figures: [`pilot/figures/`](pilot/figures/).
+
+## Project phases
+
+| Phase | Content | Status |
+|---|---|---|
+| 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
+| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
+| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
+| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
+| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in €; cautious planning with the forecast ranges; sensitivity to the battery assumptions | ✅ Done |
+| 5. Presentation | Colab notebook, automated tests (GitHub Actions), published data, final report | ⏳ In progress |
+
 ## Data
 
 | What | Source | License |
 |---|---|---|
 | Day-ahead price (DE-LU), load, generation by type | [Energy-Charts API](https://api.energy-charts.info), Fraunhofer ISE (prices from Bundesnetzagentur / SMARD.de) | CC BY 4.0 |
 | Weather reanalysis (ERA5) | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | CC BY 4.0 |
-| Archived day-ahead weather forecasts: ECMWF IFS 0.25°, value forecast 24 h before each hour, March 2024 onwards | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) | CC BY 4.0 |
+| Archived weather forecasts: ECMWF IFS 0.25°, values forecast 24 h and 48 h before each hour, March 2024 onwards | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) | CC BY 4.0 |
 
 ## Repository structure
 
 ```
-pilot/       one-year pilot study (finished)
-src/wdpt/    project code (package), built phase by phase
-scripts/     the steps of the project, run in order
-notebooks/   analysis notebooks
-tests/       automated tests
-figures/     figures of the full project
+pilot/            one-year pilot study (2024)
+src/wdpt/         project code (package)
+scripts/          the steps of the project, run in order (00 = start from the published data)
+notebooks/        Colab walkthrough
+tests/            automated tests (run on every push by .github/workflows/tests.yml)
+figures/          figures of the full project
+data/published/   compressed hourly table (the downloaded and processed data are not stored)
 ```
 
 ## How to run the project
@@ -298,14 +344,15 @@ python -m venv .venv
 .venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
 pip install -r requirements.txt
 pip install -e .              # installs the project package (src/wdpt)
+python scripts/00_use_published_data.py   # shortcut: unpack the published table and skip steps 01-04
 python scripts/01_download_energy.py
 python scripts/02_download_weather_era5.py
 python scripts/03_download_weather_forecasts.py
+python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecasts made 48 h ahead (main model)
 python scripts/04_build_dataset.py      # joins everything and runs the data quality checks
 python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
 python scripts/06_negative_prices_and_capture.py   # phase 2: negative prices, capture prices, low residual load
 python scripts/07_dunkelflaute.py       # phase 2: Dunkelflaute events and forecast detection
-python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecasts made 48 h ahead (main model)
 python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts vs naive benchmarks (2-3 min)
 python scripts/09_forecast_errors.py    # phase 3: where and when the forecast goes wrong
 python scripts/10_price_intervals.py    # phase 3: 80 % forecast ranges, calibrated (about 3 min)
@@ -325,4 +372,5 @@ cd pilot
 python step2_prices.py        # then step3 ... step8 in order
 ```
 
+Code: MIT License (see `LICENSE`). Data attribution: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de, Open-Meteo.com (ERA5, Copernicus Climate Change Service).
 Code: MIT License (see `LICENSE`). Data attribution: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de, Open-Meteo.com (ERA5, Copernicus Climate Change Service).
