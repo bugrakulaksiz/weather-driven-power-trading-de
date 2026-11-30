@@ -20,3 +20,7 @@ LOCAL_TZ = "Europe/Berlin"
 # Energy-Charts API (Fraunhofer ISE): free, no key, but at most about 2 requests per minute
 ENERGY_CHARTS_URL = "https://api.energy-charts.info"
 SECONDS_BETWEEN_CALLS = 35
+
+# Open-Meteo Historical Weather API (ECMWF ERA5 reanalysis): free, no key
+OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
+SECONDS_BETWEEN_WEATHER_CALLS = 25

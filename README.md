@@ -63,6 +63,7 @@ python -m venv .venv
 pip install -r requirements.txt
 pip install -e .              # installs the project package (src/wdpt)
 python scripts/01_download_energy.py
+python scripts/02_download_weather_era5.py
 python -m pytest              # automated checks
 ```
 
