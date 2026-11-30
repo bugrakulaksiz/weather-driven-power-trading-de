@@ -89,6 +89,10 @@ def build_hourly(years):
 
     df = pd.concat(frames).sort_index()
     df = df[~df.index.duplicated()]
+    # Averaging four quarter-hour prices can leave floating-point noise such as -1e-15 instead of 0,
+    # which would count as a "negative price" on one computer and not on another. Prices are quoted to 0.01 €/MWh,
+    # so an hourly mean never needs more than 4 decimals.
+    df["price_eur_mwh"] = df["price_eur_mwh"].round(4)
     df.index.name = "time_utc"
     if "nuclear_gw" in df:
         df["nuclear_gw"] = df["nuclear_gw"].fillna(0)   # last German nuclear plants closed in April 2023
