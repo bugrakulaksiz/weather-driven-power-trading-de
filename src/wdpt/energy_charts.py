@@ -89,10 +89,11 @@ def build_hourly(years):
 
     df = pd.concat(frames).sort_index()
     df = df[~df.index.duplicated()]
-    # Averaging four quarter-hour prices can leave floating-point noise such as -1e-15 instead of 0,
-    # which would count as a "negative price" on one computer and not on another. Prices are quoted to 0.01 €/MWh,
-    # so an hourly mean never needs more than 4 decimals.
-    df["price_eur_mwh"] = df["price_eur_mwh"].round(4)
+    # Averaging quarter-hours leaves floating-point noise (e.g. -1e-15 instead of 0) that differs between computers
+    # and library versions. It can turn a zero price into a "negative" one, and it can move a value across a split
+    # point of the forecast model. Rounding to 4 decimals (0.0001 €/MWh, 0.1 MW) removes the noise and loses nothing,
+    # so every computer gets exactly the same table and the same model results.
+    df = df.round(4)
     df.index.name = "time_utc"
     if "nuclear_gw" in df:
         df["nuclear_gw"] = df["nuclear_gw"].fillna(0)   # last German nuclear plants closed in April 2023

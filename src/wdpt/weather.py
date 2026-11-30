@@ -101,7 +101,7 @@ def build_indices(frames):
         "temp_index": mean_of({"city"}, "temperature_2m"),
     })
     idx.index.name = "time_utc"
-    return idx
+    return idx.round(4)          # same values on every computer (see energy_charts.build_hourly)
 
 
 def build_era5_hourly():

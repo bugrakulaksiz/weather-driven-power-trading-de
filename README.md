@@ -166,20 +166,23 @@ walk-forward: each month of January 2025 – October 2026 is forecast by a model
 |---|---|---|
 | Same hour yesterday (best naive benchmark) | 29.1 | 45.5 |
 | Same hour last week | 37.1 | 56.6 |
-| Model without weather | 28.4 | 41.2 |
-| **Model with weather forecast made 48 h ahead** | **20.9** | **31.4** |
-| Model with forecast made 24 h ahead (partly after gate closure: optimistic) | 20.1 | 30.5 |
-| Model with the weather that actually happened (ERA5, not possible in practice) | 20.4 | 30.5 |
+| Model without weather | 28.3 | 41.2 |
+| **Model with weather forecast made 48 h ahead** | **20.6** | **31.0** |
+| Model with forecast made 24 h ahead (partly after gate closure: optimistic) | 20.3 | 30.8 |
+| Model with the weather that actually happened (ERA5, not possible in practice) | 20.3 | 30.4 |
 
 - Weather is what makes the model work: without it, the model is barely better than "same hour yesterday"; with the
-  weather forecast its error is 28 % lower. It beats the naive forecast in 21 of 22 months.
-- Using the realistic 48-hour forecast instead of the 24-hour one costs about 0.8 €/MWh. Perfect knowledge of the
-  weather at the 15 points would not help more than the 24-hour forecast: the remaining error comes from what 15
-  points and an hourly index cannot capture, and from the market itself.
+  weather forecast its error is 29 % lower. It beats the naive forecast in 21 of 22 months.
+- Using the realistic 48-hour forecast instead of the 24-hour one costs only about 0.3 €/MWh, and perfect knowledge
+  of the weather at the 15 points would help no more than that. The remaining error comes from what 15 points and an
+  hourly index cannot capture, and from the market itself.
+- How precise are these numbers? Before all inputs were rounded to 4 decimals, the same code gave results up to
+  0.3 €/MWh apart on two computers, because tiny floating-point differences move the model's split points.
+  Differences between model versions of that size should be read as noise.
 - **Where it goes wrong.** The model gains most in the daytime and early evening, when wind and solar set the price
-  (07:00–21:00: 8–15 €/MWh better than the naive forecast; at night 2–5). It is too cautious at the
-  extremes: in the 5 % most expensive hours it was on average 34.5 €/MWh too low, in negative-price hours 15.1 €/MWh
-  too high. The worst days are price spikes and the day after them (20–21 January 2025: −98.6 and then +102.3 €/MWh
+  (07:00–21:00: 9–15 €/MWh better than the naive forecast; at night 2–5). It is too cautious at the
+  extremes: in the 5 % most expensive hours it was on average 34.0 €/MWh too low, in negative-price hours 15.2 €/MWh
+  too high. The worst days are price spikes and the day after them (20–21 January 2025: −101.5 and then +90.8 €/MWh
   on average), because the spike enters the next day's inputs as "yesterday's price". February 2025, the one month in
   which the naive forecast was better, followed the extreme Dunkelflaute spikes of November and December 2024: the
   model expected calm days to be far more expensive than they turned out to be.
