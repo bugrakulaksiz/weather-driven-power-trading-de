@@ -68,10 +68,7 @@ def main():
 
     # the same hours for every forecast: both forecast archives and a week of price history must exist
     base = feature_sets["model_weather_forecast"]
-    needed = ["wind_index", "solar_index", "temp_index", "price_same_hour_d7", "gas_power_cost_14d"]
-    usable = (base[needed].notna().all(axis=1)
-              & feature_sets["model_forecast_24h"][["wind_index", "solar_index", "temp_index"]].notna().all(axis=1)
-              & df["price_eur_mwh"].notna())
+    usable = features.usable_hours(df)
     months = pd.Series(df.index.tz_convert(config.LOCAL_TZ).strftime("%Y-%m"), index=df.index)[usable]
     target = df.loc[usable, "price_eur_mwh"]
     test_months = sorted(m for m in months.unique() if m >= config.PRICE_TEST_START)

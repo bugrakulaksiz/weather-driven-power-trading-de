@@ -87,3 +87,60 @@ def typical_week(forecast, actual):
     weekly = (forecast - actual).abs().groupby(week_start).agg(["mean", "size"])
     weekly = weekly[weekly["size"] >= 167]
     return (weekly["mean"] - weekly["mean"].median()).abs().idxmin()
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Probabilistic forecasts: ranges instead of single values
+# ---------------------------------------------------------------------------------------------------------------
+
+def walk_forward_quantiles(features, target, months, test_months, quantiles=(0.1, 0.5, 0.9)):
+    """One gradient-boosting model per quantile, each trained walk-forward like the point forecast.
+
+    The 0.1 quantile is the price the actual price should fall below in 10 % of hours, and so on. The columns are
+    sorted row by row, so that a lower quantile is never above a higher one.
+    """
+    out = {q: walk_forward(features, target, months, test_months,
+                           params=dict(MODEL_PARAMS, loss="quantile", quantile=q)) for q in quantiles}
+    q = pd.DataFrame(out)
+    return pd.DataFrame(np.sort(q.to_numpy(), axis=1), index=q.index, columns=q.columns)
+
+
+def calibrate_interval(lower, upper, actual, months, window=3, alpha=0.2):
+    """Widen (or narrow) a raw interval using the model's own recent out-of-sample errors.
+
+    For each month, look at the previous `window` months, which were already forecast out of sample:
+    by how much did the actual price fall below the lower bound, or rise above the upper bound? The bounds are moved
+    by the (1 - alpha/2) quantile of those misses, separately for each side (prices are skewed: spikes go up).
+    This is split conformal prediction applied month by month. It uses only past errors, so it can run in real time;
+    months without `window` earlier months stay empty.
+    """
+    month_list = sorted(months.unique())
+    lo = pd.Series(np.nan, index=lower.index)
+    hi = pd.Series(np.nan, index=upper.index)
+    for i, month in enumerate(month_list):
+        if i < window:
+            continue
+        cal = months.isin(month_list[i - window:i])
+        n = int(cal.sum())
+        level = min(1.0, (1 - alpha / 2) * (1 + 1 / n))
+        shift_lo = np.quantile((lower[cal] - actual[cal]).to_numpy(), level)
+        shift_hi = np.quantile((actual[cal] - upper[cal]).to_numpy(), level)
+        now = months == month
+        lo[now] = lower[now] - shift_lo
+        hi[now] = upper[now] + shift_hi
+    return lo, hi
+
+
+def interval_quality(lower, upper, actual, alpha=0.2):
+    """Coverage (share of hours inside), mean width and the interval score.
+
+    The interval score (Gneiting & Raftery 2007) is the width plus a penalty of 2/alpha times the distance by which
+    the actual price falls outside: lower is better, and it rewards intervals that are narrow AND reliable.
+    """
+    below = (lower - actual).clip(lower=0)
+    above = (actual - upper).clip(lower=0)
+    return pd.Series({
+        "coverage_pct": 100 * ((actual >= lower) & (actual <= upper)).mean(),
+        "mean_width": (upper - lower).mean(),
+        "interval_score": ((upper - lower) + 2 / alpha * (below + above)).mean(),
+    })

@@ -70,3 +70,12 @@ def build_features(df, weather="fc"):
     # demand a week earlier, same hour (actual load is published, so D-7 is safely known)
     f["load_same_hour_d7"] = df["load_gw"].shift(168)
     return f
+
+
+def usable_hours(df):
+    """Hours that every price forecast in the project uses: both forecast archives (24 h and 48 h ahead),
+    a week of price history and the fuel-cost level must exist."""
+    needed = [f"{c}_{w}" for w in ("fc", "fc48") for c in ("wind_index", "solar_index", "temp_index")]
+    mask = df[needed].notna().all(axis=1) & df["price_eur_mwh"].notna()
+    f = build_features(df, None)
+    return mask & f[["price_same_hour_d7", "gas_power_cost_14d"]].notna().all(axis=1)

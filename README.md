@@ -8,7 +8,7 @@ The project follows one chain from start to finish:
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
-> **Status:** work in progress. The pilot, phase 1 (data) and phase 2 (market analysis) are finished; the project is being built phase by phase.
+> **Status:** work in progress. The pilot and phases 1–3 (data, market analysis, price forecasting) are finished; the project is being built phase by phase.
 
 ## Roadmap
 
@@ -17,7 +17,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
-| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ⏳ In progress |
+| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
 
@@ -149,9 +149,9 @@ a row. 2019–2026 had 23 such events (55 days).
 ![Dunkelflaute December 2024](figures/fig07_dunkelflaute_december_2024.png)
 ![Price by winter wind](figures/fig08_price_by_winter_wind.png)
 
-## Phase 3 results: forecasting tomorrow's prices (in progress)
+## Phase 3 results: forecasting tomorrow's prices
 
-`scripts/08_price_forecast.py`, `scripts/09_forecast_errors.py`
+`scripts/08_price_forecast.py`, `scripts/09_forecast_errors.py`, `scripts/10_price_intervals.py`
 
 **Setup.** The day-ahead auction for day D closes at 12:00 on D-1, so every forecast may only use what is known then:
 prices up to D-1, actual load and generation up to D-2, a weather forecast for D and the calendar (incl. German public
@@ -186,8 +186,33 @@ walk-forward: each month of January 2025 – October 2026 is forecast by a model
   on average), because the spike enters the next day's inputs as "yesterday's price". February 2025, the one month in
   which the naive forecast was better, followed the extreme Dunkelflaute spikes of November and December 2024: the
   model expected calm days to be far more expensive than they turned out to be.
-- These extremes are where a trader makes or loses money, which is why the next step forecasts ranges, not only
+- These extremes are where a trader makes or loses money, which is why the model also forecasts ranges, not only
   single values.
+
+**Forecasting a range instead of one number.** For every hour, three gradient-boosting models forecast the 10 %, 50 %
+and 90 % quantiles of the price (the 80 % range and the median), walk-forward like the point forecast. The raw ranges
+were far too narrow: the actual price fell inside them in only 54.8 % of hours instead of 80 %. They are therefore
+calibrated month by month with the model's own out-of-sample misses in the previous three months, separately below
+and above the range (split conformal prediction; it uses only past errors, so it could run in real time). Windows of
+one to three months were tried and gave 75.7–78.0 % coverage; three months is used.
+
+| 80 % ranges, Jan 2025 – Oct 2026 | Hours inside | Mean width (€/MWh) | Interval score (lower is better) |
+|---|---|---|---|
+| Naive: same hour yesterday ± its own recent errors | 78.9 % | 90.7 | 170.4 |
+| Model, raw quantiles | 54.8 % | 39.0 | 109.5 |
+| **Model, calibrated** | **78.0 %** | **61.3** | **98.6** |
+
+- At almost the same reliability as the naive range, the model's range is a third narrower (61.3 vs 90.7 €/MWh).
+  The interval score, which rewards narrow ranges and penalises misses, is 42 % lower.
+- The median forecast is itself slightly better than the point forecast (MAE 19.8 vs 20.6 €/MWh): it is less pulled
+  by the rare spikes.
+- **The range knows about the weather.** In winter, on days with a forecast daily mean wind below 5 m/s (Dunkelflaute
+  risk), the range is 99.3 €/MWh wide on average, against 55–66 €/MWh on windier winter days.
+- The calibration only learns from the past, so it lags sudden changes: in March 2026 and in September–October 2026,
+  when gas prices rose quickly, only 48–62 % of hours fell inside the range.
+
+![Forecast range week](figures/fig13_forecast_range_week.png)
+![Range coverage by month](figures/fig14_range_coverage_by_month.png)
 
 ![Forecast error by model](figures/fig09_forecast_error_by_model.png)
 ![Forecast error by month](figures/fig10_forecast_error_by_month.png)
@@ -230,6 +255,7 @@ python scripts/07_dunkelflaute.py       # phase 2: Dunkelflaute events and forec
 python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecasts made 48 h ahead (main model)
 python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts vs naive benchmarks (2-3 min)
 python scripts/09_forecast_errors.py    # phase 3: where and when the forecast goes wrong
+python scripts/10_price_intervals.py    # phase 3: 80 % forecast ranges, calibrated (about 3 min)
 python -m pytest              # automated checks
 ```
 

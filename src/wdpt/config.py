@@ -41,3 +41,7 @@ FORECAST_MODEL = "ecmwf_ifs025"
 # Price forecasting (phase 3): walk-forward test months. Training always uses only earlier months;
 # the first test month leaves about ten months of forecast-era data for the first training set.
 PRICE_TEST_START = "2025-01"
+# Probabilistic forecasts: 80 % intervals, calibrated with the model's errors in the previous 3 months
+# (so the walk-forward starts 3 months before PRICE_TEST_START)
+INTERVAL_ALPHA = 0.2
+CALIBRATION_MONTHS = 3
