@@ -151,35 +151,45 @@ a row. 2019–2026 had 23 such events (55 days).
 
 ## Phase 3 results: forecasting tomorrow's prices (in progress)
 
-`scripts/08_price_forecast.py`
+`scripts/08_price_forecast.py`, `scripts/09_forecast_errors.py`
 
 **Setup.** The day-ahead auction for day D closes at 12:00 on D-1, so every forecast may only use what is known then:
-prices up to D-1, actual load and generation up to D-2, the weather forecast for D and the calendar (incl. German
-public holidays). A test checks that changing prices on day D and later leaves the features of day D unchanged. The
-model is a gradient-boosting regressor that learns the deviation of the hourly price from the mean of the last
-7 days, so that it can follow fuel price moves it has not seen in training. It is tested walk-forward: each month of
-January 2025 – October 2026 is forecast by a model trained only on earlier months (training data start in March 2024,
-when the forecast archive starts).
+prices up to D-1, actual load and generation up to D-2, a weather forecast for D and the calendar (incl. German public
+holidays). The main model uses the weather forecast made 48 hours before each hour, which was made on D-2 and was
+therefore certainly available at gate closure. A test checks that changing prices on day D and later leaves the
+features of day D unchanged. The model is a gradient-boosting regressor that learns the deviation of the hourly price
+from the mean of the last 7 days, so that it can follow fuel price moves it has not seen in training. It is tested
+walk-forward: each month of January 2025 – October 2026 is forecast by a model trained only on earlier months
+(training data start in March 2024, when the forecast archive starts).
 
 | Forecast (16,056 hours) | MAE (€/MWh) | RMSE (€/MWh) |
 |---|---|---|
 | Same hour yesterday (best naive benchmark) | 29.1 | 45.5 |
 | Same hour last week | 37.1 | 56.6 |
-| Model without weather | 28.3 | 41.0 |
-| **Model with day-ahead weather forecast** | **20.3** | **30.6** |
-| Model with the weather that actually happened (ERA5, not possible in practice) | 20.2 | 30.3 |
+| Model without weather | 28.4 | 41.2 |
+| **Model with weather forecast made 48 h ahead** | **20.9** | **31.4** |
+| Model with forecast made 24 h ahead (partly after gate closure: optimistic) | 20.1 | 30.5 |
+| Model with the weather that actually happened (ERA5, not possible in practice) | 20.4 | 30.5 |
 
 - Weather is what makes the model work: without it, the model is barely better than "same hour yesterday"; with the
-  weather forecast its error is 30 % lower. It beats the naive forecast in 21 of 22 months.
-- Perfect knowledge of the weather at the 15 points would hardly help (20.2 vs 20.3). The remaining error is not
-  the weather forecast's fault; it comes from what 15 points and an hourly index cannot capture, and from the market
-  itself.
-- Caveat being checked next: the archived forecast for each hour was made 24 hours before that hour. For afternoon
-  and evening hours this is up to about 12 hours more recent than the forecast a trader has at 12:00 the day before.
-  The next step repeats the test with the forecast made 48 hours ahead.
+  weather forecast its error is 28 % lower. It beats the naive forecast in 21 of 22 months.
+- Using the realistic 48-hour forecast instead of the 24-hour one costs about 0.8 €/MWh. Perfect knowledge of the
+  weather at the 15 points would not help more than the 24-hour forecast: the remaining error comes from what 15
+  points and an hourly index cannot capture, and from the market itself.
+- **Where it goes wrong.** The model gains most in the daytime and early evening, when wind and solar set the price
+  (07:00–21:00: 8–15 €/MWh better than the naive forecast; at night 2–5). It is too cautious at the
+  extremes: in the 5 % most expensive hours it was on average 34.5 €/MWh too low, in negative-price hours 15.1 €/MWh
+  too high. The worst days are price spikes and the day after them (20–21 January 2025: −98.6 and then +102.3 €/MWh
+  on average), because the spike enters the next day's inputs as "yesterday's price". February 2025, the one month in
+  which the naive forecast was better, followed the extreme Dunkelflaute spikes of November and December 2024: the
+  model expected calm days to be far more expensive than they turned out to be.
+- These extremes are where a trader makes or loses money, which is why the next step forecasts ranges, not only
+  single values.
 
 ![Forecast error by model](figures/fig09_forecast_error_by_model.png)
 ![Forecast error by month](figures/fig10_forecast_error_by_month.png)
+![Forecast error by hour](figures/fig11_forecast_error_by_hour.png)
+![Typical forecast week](figures/fig12_typical_forecast_week.png)
 
 ## Data
 
@@ -214,7 +224,9 @@ python scripts/04_build_dataset.py      # joins everything and runs the data qua
 python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
 python scripts/06_negative_prices_and_capture.py   # phase 2: negative prices, capture prices, low residual load
 python scripts/07_dunkelflaute.py       # phase 2: Dunkelflaute events and forecast detection
+python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecasts made 48 h ahead (main model)
 python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts vs naive benchmarks (2-3 min)
+python scripts/09_forecast_errors.py    # phase 3: where and when the forecast goes wrong
 python -m pytest              # automated checks
 ```
 

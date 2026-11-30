@@ -7,9 +7,13 @@ The day-ahead auction for delivery day D closes at 12:00 on day D-1. At that mom
   - the calendar (hour, weekday, public holidays).
 Every feature below is built so that it uses nothing later than that.
 
-Weather can be taken from the forecasts ("fc", what a trader really had), from ERA5 ("era5", the weather that
-actually happened: a cheating upper bound that shows what perfect weather forecasts would be worth) or left out
-(None: how far prices and the calendar alone get).
+Weather can come from:
+  "fc48"  the forecast made 48 hours before each hour. For every hour of day D it was made on D-2, so it was
+          certainly available when the auction closed at 12:00 on D-1. This is the honest main model.
+  "fc"    the forecast made 24 hours before each hour. For afternoon and evening hours of D it was made after the
+          auction had closed, so it is slightly too fresh: an optimistic variant, kept for comparison.
+  "era5"  the weather that actually happened: impossible in practice, shows what perfect forecasts would be worth.
+  None    no weather at all: how far prices and the calendar alone get.
 """
 import holidays
 import pandas as pd

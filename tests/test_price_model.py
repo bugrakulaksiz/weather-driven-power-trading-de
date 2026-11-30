@@ -47,3 +47,13 @@ def test_naive_weekly_mix_uses_last_week_on_mondays():
     f = pd.DataFrame({"weekday": [0, 2], "price_same_hour_d1": [10.0, 10.0], "price_same_hour_d7": [70.0, 70.0]})
     naive = price_model.naive_forecasts(f)
     assert list(naive["naive_weekly_mix"]) == [70.0, 10.0]
+
+
+def test_errors_by_regime_sign_of_bias():
+    idx = pd.date_range("2025-01-01", periods=100, freq="1h", tz="UTC")
+    actual = pd.Series(np.r_[[-10.0] * 10, [50.0] * 85, [500.0] * 5], index=idx)
+    forecast = pd.Series(np.r_[[5.0] * 10, [50.0] * 85, [200.0] * 5], index=idx)   # too high when negative, too low at spikes
+    table = price_model.errors_by_regime(forecast, actual * 0 + 50, actual)
+    assert table.loc["negative price", "model_bias"] == 15
+    assert table.loc["top 5% prices", "model_bias"] == -300
+    assert table.loc["other hours", "model_MAE"] == 0

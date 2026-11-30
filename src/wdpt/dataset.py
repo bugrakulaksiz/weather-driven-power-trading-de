@@ -3,7 +3,9 @@
 Column naming in the joined table:
     *_gw, price_eur_mwh   Energy-Charts (what happened in the market)
     *_era5                ERA5 weather indices (the weather that actually happened)
-    *_fc                  day-ahead weather forecasts (what a trader knew before the auction)
+    *_fc                  weather forecast made 24 hours before each hour
+    *_fc48                weather forecast made 48 hours before each hour (certainly available when the
+                          day-ahead auction closes at 12:00 the day before; see features.py)
 The index is UTC. Local-time calendar columns are added because demand and prices follow local clock time.
 """
 import pandas as pd
@@ -30,15 +32,19 @@ def add_calendar(df):
     return df
 
 
-def join_sources(power, era5, forecast):
+def join_sources(power, era5, forecast, forecast_48h=None):
     df = (power
           .join(era5.add_suffix("_era5"), how="left")
           .join(forecast.add_suffix("_fc"), how="left"))
+    if forecast_48h is not None:
+        df = df.join(forecast_48h.add_suffix("_fc48"), how="left")
     df.index.name = "time_utc"
     return add_calendar(df)
 
 
 def build_master():
+    file_48h = forecasts.processed_file(lead="previous_day2")
     return join_sources(read_processed("power_hourly.csv"),
                         read_processed("weather_era5_hourly.csv"),
-                        read_processed(forecasts.processed_file().name))
+                        read_processed(forecasts.processed_file().name),
+                        read_processed(file_48h.name) if file_48h.exists() else None)

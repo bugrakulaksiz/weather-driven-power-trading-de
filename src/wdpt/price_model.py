@@ -55,3 +55,35 @@ def errors(forecasts, actual):
 def monthly_mae(forecasts, actual):
     month = forecasts.index.tz_convert(config.LOCAL_TZ).strftime("%Y-%m")
     return forecasts.sub(actual, axis=0).abs().groupby(month).mean()
+
+
+def errors_by_hour(forecast, naive, actual):
+    """MAE of the model and the naive forecast, and the model's mean error (bias), by local hour of the day."""
+    hour = forecast.index.tz_convert(config.LOCAL_TZ).hour
+    err = forecast - actual
+    return pd.DataFrame({"model_MAE": err.abs().groupby(hour).mean(),
+                         "naive_MAE": (naive - actual).abs().groupby(hour).mean(),
+                         "model_bias": err.groupby(hour).mean()}).rename_axis("hour")
+
+
+def errors_by_regime(forecast, naive, actual, top_share=0.05):
+    """Errors in negative-price hours, the most expensive hours and all other hours.
+
+    bias > 0: the forecast was too high on average; bias < 0: too low.
+    """
+    top = actual >= actual.quantile(1 - top_share)
+    regime = pd.Series(np.select([actual < 0, top], ["negative price", f"top {top_share:.0%} prices"], "other hours"),
+                       index=actual.index)
+    err = forecast - actual
+    return pd.DataFrame({"hours": err.groupby(regime).size(), "model_MAE": err.abs().groupby(regime).mean(),
+                         "model_bias": err.groupby(regime).mean(),
+                         "naive_MAE": (naive - actual).abs().groupby(regime).mean()}).rename_axis("regime")
+
+
+def typical_week(forecast, actual):
+    """The Monday-to-Sunday week whose model MAE is closest to the median of all complete weeks."""
+    local = forecast.index.tz_convert(config.LOCAL_TZ)
+    week_start = (local.normalize() - pd.to_timedelta(local.day_of_week, unit="D")).tz_localize(None)
+    weekly = (forecast - actual).abs().groupby(week_start).agg(["mean", "size"])
+    weekly = weekly[weekly["size"] >= 167]
+    return (weekly["mean"] - weekly["mean"].median()).abs().idxmin()

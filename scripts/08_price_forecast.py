@@ -1,10 +1,11 @@
 """Phase 3, step 1: forecast tomorrow's hourly prices with information available before the auction closes.
 
-Compares naive benchmarks with a gradient-boosting model in three versions:
-    no weather         prices, calendar and fuel-cost level only
-    weather forecast   + the day-ahead weather forecast (what a trader really had)  <- the real model
-    perfect weather    + the weather that actually happened (ERA5): not possible in practice, shows what
-                         perfect weather forecasts would be worth
+Compares naive benchmarks with a gradient-boosting model in four versions:
+    no weather               prices, calendar and fuel-cost level only
+    forecast 48 h ahead      + weather forecast made on D-2, certainly available at gate closure  <- the real model
+    forecast 24 h ahead      + weather forecast made 24 h before each hour; for afternoon and evening hours this
+                               is after gate closure, so slightly optimistic
+    perfect weather          + the weather that actually happened (ERA5): not possible in practice
 All versions are tested walk-forward, month by month, on the same hours.
 
 Run from the project folder:  python scripts/08_price_forecast.py   (needs step 4; takes about 2-3 minutes)
@@ -15,22 +16,24 @@ from wdpt import config, dataset, features, plotting, price_model
 
 pd.set_option("display.width", 220)
 
-MODELS = {"model_no_weather": None, "model_weather_forecast": "fc", "model_perfect_weather": "era5"}
+MODELS = {"model_no_weather": None, "model_weather_forecast": "fc48", "model_forecast_24h": "fc",
+          "model_perfect_weather": "era5"}
 LABELS = {
     "same_hour_yesterday": "Same hour yesterday",
     "same_hour_last_week": "Same hour last week",
     "naive_weekly_mix": "Naive weekly mix",
     "model_no_weather": "Model, no weather",
-    "model_weather_forecast": "Model + weather forecast",
+    "model_weather_forecast": "Model + weather forecast (48 h ahead)",
+    "model_forecast_24h": "Model + forecast 24 h ahead (optimistic)",
     "model_perfect_weather": "Model + perfect weather (ERA5)",
 }
 
 
 def plot_mae(table, path):
-    fig, ax = plotting.new_figure(9, 4.8)
+    fig, ax = plotting.new_figure(9, 5.2)
     order = list(LABELS)
     values = table.loc[order, "MAE"]
-    colors = [plotting.CONTEXT_GRAY] * 3 + [plotting.BLUE_LIGHT, plotting.BLUE, plotting.CONTEXT_GRAY]
+    colors = [plotting.CONTEXT_GRAY] * 3 + [plotting.BLUE_LIGHT, plotting.BLUE] + [plotting.CONTEXT_GRAY] * 2
     bars = ax.barh([LABELS[k] for k in order][::-1], values[::-1], color=colors[::-1], height=0.6)
     for bar, v in zip(bars, values[::-1]):
         ax.annotate(f"{v:.1f}", (v, bar.get_y() + bar.get_height() / 2), xytext=(4, 0),
@@ -63,10 +66,12 @@ def main():
     df = dataset.read_processed("master_hourly.csv")
     feature_sets = {name: features.build_features(df, weather) for name, weather in MODELS.items()}
 
-    # the same hours for every forecast: weather forecasts and a week of price history must exist
+    # the same hours for every forecast: both forecast archives and a week of price history must exist
     base = feature_sets["model_weather_forecast"]
-    usable = base[["wind_index", "solar_index", "temp_index", "price_same_hour_d7", "gas_power_cost_14d"]] \
-        .notna().all(axis=1) & df["price_eur_mwh"].notna()
+    needed = ["wind_index", "solar_index", "temp_index", "price_same_hour_d7", "gas_power_cost_14d"]
+    usable = (base[needed].notna().all(axis=1)
+              & feature_sets["model_forecast_24h"][["wind_index", "solar_index", "temp_index"]].notna().all(axis=1)
+              & df["price_eur_mwh"].notna())
     months = pd.Series(df.index.tz_convert(config.LOCAL_TZ).strftime("%Y-%m"), index=df.index)[usable]
     target = df.loc[usable, "price_eur_mwh"]
     test_months = sorted(m for m in months.unique() if m >= config.PRICE_TEST_START)
