@@ -167,7 +167,7 @@ walk-forward: each month of January 2025 – October 2026 is forecast by a model
 | Same hour yesterday (best naive benchmark) | 29.1 | 45.5 |
 | Same hour last week | 37.1 | 56.6 |
 | Model without weather | 28.3 | 41.2 |
-| **Model with weather forecast made 48 h ahead** | **20.6** | **31.0** |
+| **Model with weather forecast made 48 h ahead** | **20.6** | **30.9** |
 | Model with forecast made 24 h ahead (partly after gate closure: optimistic) | 20.3 | 30.8 |
 | Model with the weather that actually happened (ERA5, not possible in practice) | 20.3 | 30.4 |
 
@@ -181,7 +181,7 @@ walk-forward: each month of January 2025 – October 2026 is forecast by a model
   Differences between model versions of that size should be read as noise.
 - **Where it goes wrong.** The model gains most in the daytime and early evening, when wind and solar set the price
   (07:00–21:00: 9–15 €/MWh better than the naive forecast; at night 2–5). It is too cautious at the
-  extremes: in the 5 % most expensive hours it was on average 34.0 €/MWh too low, in negative-price hours 15.2 €/MWh
+  extremes: in the 5 % most expensive hours it was on average 34.2 €/MWh too low, in negative-price hours 15.1 €/MWh
   too high. The worst days are price spikes and the day after them (20–21 January 2025: −101.5 and then +90.8 €/MWh
   on average), because the spike enters the next day's inputs as "yesterday's price". February 2025, the one month in
   which the naive forecast was better, followed the extreme Dunkelflaute spikes of November and December 2024: the
