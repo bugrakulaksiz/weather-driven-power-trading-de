@@ -27,3 +27,16 @@ def test_indices_average_the_right_points():
     assert idx["wind_index_onshore"].iloc[0] == 6
     assert idx["temp_index"].iloc[0] == 20
     assert idx["solar_index"].iloc[0] == 400
+
+
+def test_forecast_columns_are_read_with_suffix():
+    from wdpt import forecasts
+    times = [f"2025-06-01T{h:02d}:00" for h in range(3)]
+    data = {"hourly": {"time": times,
+                       "wind_speed_100m" + forecasts.SUFFIX: [7, None, 9],
+                       "shortwave_radiation" + forecasts.SUFFIX: [0, 50, 100],
+                       "temperature_2m" + forecasts.SUFFIX: [12, 13, 14]}}
+    df = weather.point_to_frame(data, suffix=forecasts.SUFFIX)
+    assert list(df.columns) == weather.VARIABLES
+    assert pd.isna(df["wind_speed_100m"].iloc[1])      # missing forecast stays missing
+    assert df["shortwave_radiation"].iloc[0] == 50     # same one-hour shift as ERA5

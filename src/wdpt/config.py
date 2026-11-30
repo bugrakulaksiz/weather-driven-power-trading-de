@@ -24,3 +24,11 @@ SECONDS_BETWEEN_CALLS = 35
 # Open-Meteo Historical Weather API (ECMWF ERA5 reanalysis): free, no key
 OPEN_METEO_ARCHIVE_URL = "https://archive-api.open-meteo.com/v1/archive"
 SECONDS_BETWEEN_WEATHER_CALLS = 25
+
+# Open-Meteo Previous Runs API: archived weather FORECASTS at a fixed lead time.
+# "_previous_day1" = the value forecast 24 hours before the valid time. The day-ahead auction closes at
+# 12:00 the day before delivery, so a trader then sees forecasts 12 to 36 hours ahead; 24 hours is the middle.
+# Most models are archived from January 2024, so forecast-based work covers 2024 onwards.
+OPEN_METEO_PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
+FORECAST_START_DATE = "2024-01-01"
+FORECAST_LEAD = "previous_day1"

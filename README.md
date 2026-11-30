@@ -15,7 +15,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | Phase | Content | Status |
 |---|---|---|
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
-| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis **and archived weather forecasts**; caching, quality checks, tests | ⏳ In progress |
+| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ⏳ In progress |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | Planned |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
@@ -42,7 +42,7 @@ All pilot figures: [`pilot/figures/`](pilot/figures/).
 |---|---|---|
 | Day-ahead price (DE-LU), load, generation by type | [Energy-Charts API](https://api.energy-charts.info), Fraunhofer ISE (prices from Bundesnetzagentur / SMARD.de) | CC BY 4.0 |
 | Weather reanalysis (ERA5) | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | CC BY 4.0 |
-| Archived weather forecasts (from phase 1) | [Open-Meteo Historical Forecast API](https://open-meteo.com/en/docs/historical-forecast-api) | CC BY 4.0 |
+| Archived day-ahead weather forecasts (value forecast 24 h before each hour), 2024 onwards | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) | CC BY 4.0 |
 
 ## Repository structure
 
@@ -64,6 +64,7 @@ pip install -r requirements.txt
 pip install -e .              # installs the project package (src/wdpt)
 python scripts/01_download_energy.py
 python scripts/02_download_weather_era5.py
+python scripts/03_download_weather_forecasts.py
 python -m pytest              # automated checks
 ```
 

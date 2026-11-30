@@ -59,10 +59,14 @@ def download_point(name):
     raise RuntimeError(f"Open-Meteo request failed 5 times for {name}")
 
 
-def point_to_frame(data):
-    """Raw Open-Meteo response -> table with a UTC time index."""
+def point_to_frame(data, suffix=""):
+    """Raw Open-Meteo response -> table with a UTC time index.
+
+    suffix: "" for ERA5; "_previous_day1" etc. for archived forecasts (the columns are renamed to the plain names).
+    """
     hourly = data["hourly"]
-    df = pd.DataFrame({v: hourly[v] for v in VARIABLES},
+    df = pd.DataFrame({v: pd.to_numeric(pd.Series(hourly[v + suffix]), errors="coerce").to_numpy()
+                       for v in VARIABLES},
                       index=pd.to_datetime(hourly["time"]).tz_localize("UTC"))
     # Radiation is the mean of the PRECEDING hour (labelled at its end);
     # power data are labelled at the START of the hour, so shift radiation back by one hour.
