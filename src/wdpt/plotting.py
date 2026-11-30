@@ -14,8 +14,7 @@ CONTEXT_GRAY = "#c8c8c8"      # lines shown for context only
 CATEGORICAL = [BLUE, ORANGE, AQUA]
 
 
-def new_figure(width=9, height=5):
-    fig, ax = plt.subplots(figsize=(width, height), dpi=150)
+def style_axis(ax):
     for side in ["top", "right"]:
         ax.spines[side].set_visible(False)
     for side in ["left", "bottom"]:
@@ -23,15 +22,20 @@ def new_figure(width=9, height=5):
     ax.tick_params(colors=TEXT_2, labelsize=9)
     ax.grid(axis="y", color=GRID, linewidth=0.8)
     ax.set_axisbelow(True)
+
+
+def new_figure(width=9, height=5):
+    fig, ax = plt.subplots(figsize=(width, height), dpi=150)
+    style_axis(ax)
     return fig, ax
 
 
-def finish(fig, ax, title, subtitle, xlabel, ylabel, path):
+def finish(fig, ax, title, subtitle, xlabel, ylabel, path, source=None):
     ax.set_xlabel(xlabel, color=TEXT_2, fontsize=9)
     ax.set_ylabel(ylabel, color=TEXT_2, fontsize=9)
     fig.text(0.01, 0.97, title, fontsize=13, color=TEXT, weight="bold", va="top")
     fig.text(0.01, 0.91, subtitle, fontsize=9.5, color=TEXT_2, va="top")
-    fig.text(0.01, 0.01, "Data: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de",
+    fig.text(0.01, 0.01, source or "Data: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de",
              fontsize=7, color=TEXT_2)
     fig.tight_layout(rect=(0, 0.03, 1, 0.86))
     path.parent.mkdir(parents=True, exist_ok=True)

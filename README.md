@@ -8,7 +8,7 @@ The project follows one chain from start to finish:
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
-> **Status:** work in progress. The pilot and phase 1 (data) are finished; the project is being built phase by phase.
+> **Status:** work in progress. The pilot, phase 1 (data) and phase 2 (market analysis) are finished; the project is being built phase by phase.
 
 ## Roadmap
 
@@ -16,7 +16,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 |---|---|---|
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
-| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ⏳ In progress |
+| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
@@ -76,7 +76,7 @@ behind it, not in the weather. A price model trained on 2024 and tested on 2025�
 under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias about ±0.3 °C in every
 quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
 
-## Phase 2 results: how the price is formed (in progress)
+## Phase 2 results: how the price is formed
 
 `scripts/05_merit_order.py`
 
@@ -130,6 +130,25 @@ project).
 
 ![Low residual load price vs gas](figures/fig06_low_residual_price_vs_gas.png)
 
+**Dunkelflaute: calm winter days are expensive, and the forecast sees them coming** (`scripts/07_dunkelflaute.py`).
+Events are defined from the weather, not from generation, so the definition does not depend on installed capacity:
+November–February days whose mean 100 m wind speed at the 15 wind points (ERA5) is below 5 m/s, at least two days in
+a row. 2019–2026 had 23 such events (55 days).
+
+- The calmer the winter day, the higher the price relative to the surrounding 31 days: 1.44 times the median below
+  4 m/s, 0.52 times above 12 m/s.
+- The strongest event: on 11–12 December 2024 wind output fell below 3 GW for most of two days, and the price reached
+  936 €/MWh at 17:00 on 12 December, the highest hourly price in the data set.
+- Up to 2022, Germany was roughly balanced or exporting during these events; in the events of winter 2024/25 it
+  imported 5–13 GW on average.
+- In the two winters with archived forecasts (November–February 2024/25 and 2025/26), the ECMWF forecast made 24 hours
+  ahead flagged 31 of the 32 calm days, with 2 false alarms (probability of detection 0.97, false alarm ratio 0.06).
+  The sample is small, and ERA5 and the ECMWF forecast come from the same modelling system, so this is an upper bound
+  on real-world skill.
+
+![Dunkelflaute December 2024](figures/fig07_dunkelflaute_december_2024.png)
+![Price by winter wind](figures/fig08_price_by_winter_wind.png)
+
 ## Data
 
 | What | Source | License |
@@ -162,6 +181,7 @@ python scripts/03_download_weather_forecasts.py
 python scripts/04_build_dataset.py      # joins everything and runs the data quality checks
 python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
 python scripts/06_negative_prices_and_capture.py   # phase 2: negative prices, capture prices, low residual load
+python scripts/07_dunkelflaute.py       # phase 2: Dunkelflaute events and forecast detection
 python -m pytest              # automated checks
 ```
 
