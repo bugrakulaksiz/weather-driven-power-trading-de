@@ -32,6 +32,8 @@ SECONDS_BETWEEN_WEATHER_CALLS = 25
 OPEN_METEO_PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 FORECAST_START_DATE = "2024-01-01"
 FORECAST_LEAD = "previous_day1"
-# Which weather model's forecasts to use. "best_match" lets Open-Meteo pick and combine models,
-# which can change over time; a named model (e.g. "ecmwf_ifs025") keeps one model for the whole period.
-FORECAST_MODEL = "best_match"
+# Which weather model's forecasts to use. "best_match" lets Open-Meteo combine models, and that mix changed in
+# early 2025 (day-ahead temperature jumped by about +1 deg C against ERA5 from one quarter to the next).
+# One fixed model keeps the inputs consistent between training and test periods: ECMWF IFS 0.25 deg,
+# archived from March 2024, no such jump (temperature bias within +-0.3 deg C every quarter).
+FORECAST_MODEL = "ecmwf_ifs025"

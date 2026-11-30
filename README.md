@@ -8,14 +8,14 @@ The project follows one chain from start to finish:
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
-> **Status:** work in progress. A one-year pilot is finished (below); the full project is being built phase by phase.
+> **Status:** work in progress. The pilot and phase 1 (data) are finished; the project is being built phase by phase.
 
 ## Roadmap
 
 | Phase | Content | Status |
 |---|---|---|
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
-| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ⏳ In progress |
+| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | Planned |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
@@ -36,13 +36,53 @@ Seven small scripts in [`pilot/`](pilot/) with public hourly data for 2024.
 
 All pilot figures: [`pilot/figures/`](pilot/figures/).
 
+## Phase 1 results: the data
+
+One hourly table, 1 January 2019 to 31 October 2026 (68,664 hours, German local time), with three kinds of columns:
+market data (`price_eur_mwh`, `*_gw`), the weather that actually happened (`*_era5`) and the day-ahead weather
+forecast a trader saw before the auction (`*_fc`).
+
+**Data quality** (`scripts/04_build_dataset.py`): no missing or duplicate hours; no missing prices, load or generation;
+time kept in UTC, so every year has exactly one 23-hour and one 25-hour day (daylight saving time); no values outside
+plausibility bounds; no solar generation in darkness. The forecast archive starts later (see below).
+
+**The market changed a lot in eight years.**
+
+| Year | Mean day-ahead price (€/MWh) | Hours with negative price |
+|---|---|---|
+| 2019 | 37.7 | 211 |
+| 2020 | 30.5 | 298 |
+| 2021 | 96.8 | 139 |
+| 2022 | 235.4 | 69 |
+| 2023 | 95.2 | 301 |
+| 2024 | 78.5 | 457 |
+| 2025 | 89.3 | 576 |
+| 2026 (Jan–Oct) | 114.0 | 475 |
+
+**Weather explains renewable output, every year.** Correlation of the ERA5 wind index with German wind generation:
+0.89–0.93 in each year 2019–2026; solar index with solar generation: 0.98 in each year.
+
+**A trader already has most of this information the day before.** Using the forecast made 24 hours ahead instead of
+the weather that actually happened barely changes the picture (2024–2026):
+
+| | Weather that happened (ERA5) | Day-ahead forecast |
+|---|---|---|
+| Wind index vs wind generation | 0.89 | 0.88 |
+| Solar index vs solar generation | 0.98 | 0.98 |
+
+**Choosing the forecast model.** Open-Meteo's default ("best match") combines several weather models. Its day-ahead
+temperature was close to ERA5 until early 2025 and then about 1 °C warmer in every quarter: a change in the models
+behind it, not in the weather. A price model trained on 2024 and tested on 2025–2026 would see inputs that had shifted
+under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias within ±0.3 °C in every
+quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
+
 ## Data
 
 | What | Source | License |
 |---|---|---|
 | Day-ahead price (DE-LU), load, generation by type | [Energy-Charts API](https://api.energy-charts.info), Fraunhofer ISE (prices from Bundesnetzagentur / SMARD.de) | CC BY 4.0 |
 | Weather reanalysis (ERA5) | [Open-Meteo Historical Weather API](https://open-meteo.com/en/docs/historical-weather-api) | CC BY 4.0 |
-| Archived day-ahead weather forecasts (value forecast 24 h before each hour), 2024 onwards | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) | CC BY 4.0 |
+| Archived day-ahead weather forecasts: ECMWF IFS 0.25°, value forecast 24 h before each hour, March 2024 onwards | [Open-Meteo Previous Runs API](https://open-meteo.com/en/docs/previous-runs-api) | CC BY 4.0 |
 
 ## Repository structure
 
