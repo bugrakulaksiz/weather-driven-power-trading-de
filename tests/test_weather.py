@@ -40,3 +40,12 @@ def test_forecast_columns_are_read_with_suffix():
     assert list(df.columns) == weather.VARIABLES
     assert pd.isna(df["wind_speed_100m"].iloc[1])      # missing forecast stays missing
     assert df["shortwave_radiation"].iloc[0] == 50     # same one-hour shift as ERA5
+
+
+def test_forecast_years_are_split_and_joined_in_order():
+    from wdpt import forecasts
+    assert forecasts.year_chunks("2024-01-01", "2026-10-31") == [
+        ("2024-01-01", "2024-12-31"), ("2025-01-01", "2025-12-31"), ("2026-01-01", "2026-10-31")]
+    a = {"hourly": {"time": ["t1", "t2"], "x": [1, 2]}}
+    b = {"hourly": {"time": ["t3"], "x": [3]}}
+    assert forecasts.merge_chunks([a, b])["hourly"] == {"time": ["t1", "t2", "t3"], "x": [1, 2, 3]}

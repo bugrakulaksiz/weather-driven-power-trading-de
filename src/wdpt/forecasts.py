@@ -6,42 +6,52 @@ Here each hour gets the value that was forecast 24 hours earlier (variable suffi
 The points and the indices are exactly the same as for ERA5 (see weather.py), so the two can be compared.
 """
 import json
-import time
 
-import requests
+import pandas as pd
 
 from . import config
-from .weather import POINTS, VARIABLES, build_indices, point_to_frame
+from .weather import POINTS, VARIABLES, build_indices, point_to_frame, request_open_meteo
 
 SUFFIX = "_" + config.FORECAST_LEAD
 
 
+def year_chunks(start_date, end_date):
+    """Split a date range into calendar-year pieces: the server answers small requests faster."""
+    start, end = pd.Timestamp(start_date), pd.Timestamp(end_date)
+    chunks = []
+    for year in range(start.year, end.year + 1):
+        a = max(start, pd.Timestamp(f"{year}-01-01"))
+        b = min(end, pd.Timestamp(f"{year}-12-31"))
+        chunks.append((a.strftime("%Y-%m-%d"), b.strftime("%Y-%m-%d")))
+    return chunks
+
+
+def merge_chunks(parts):
+    """Join the hourly arrays of several responses one after another."""
+    merged = {"hourly": {key: [] for key in parts[0]["hourly"]}}
+    for part in parts:
+        for key, values in part["hourly"].items():
+            merged["hourly"][key].extend(values)
+    return merged
+
+
 def download_point(name):
-    """Hourly day-ahead forecasts for one point, cached in data/raw/open_meteo/."""
+    """Hourly day-ahead forecasts for one point, downloaded year by year, cached in data/raw/open_meteo/."""
     path = config.DATA_RAW / "open_meteo" / f"forecast_{config.FORECAST_LEAD}_{name}.json"
     if path.exists():
         return json.loads(path.read_text())
     path.parent.mkdir(parents=True, exist_ok=True)
     lat, lon, _ = POINTS[name]
-    params = {"latitude": lat, "longitude": lon,
-              "start_date": config.FORECAST_START_DATE, "end_date": config.END_DATE,
-              "hourly": ",".join(v + SUFFIX for v in VARIABLES),
-              "wind_speed_unit": "ms", "timezone": "UTC"}
-    for attempt in range(5):
-        print(f"  downloading forecasts {name} ...", flush=True)
-        response = requests.get(config.OPEN_METEO_PREVIOUS_RUNS_URL, params=params, timeout=300)
-        if response.status_code == 429:
-            print("    rate limit reached, waiting 65 s", flush=True)
-            time.sleep(65)
-            continue
-        if response.status_code == 400:          # Open-Meteo explains the problem in the "reason" field
-            raise RuntimeError(f"Open-Meteo refused the request for {name}: {response.text}")
-        response.raise_for_status()
-        data = response.json()
-        path.write_text(json.dumps(data))
-        time.sleep(config.SECONDS_BETWEEN_WEATHER_CALLS)
-        return data
-    raise RuntimeError(f"Open-Meteo request failed 5 times for {name}")
+    parts = []
+    for start, end in year_chunks(config.FORECAST_START_DATE, config.END_DATE):
+        params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
+                  "hourly": ",".join(v + SUFFIX for v in VARIABLES),
+                  "wind_speed_unit": "ms", "timezone": "UTC"}
+        parts.append(request_open_meteo(config.OPEN_METEO_PREVIOUS_RUNS_URL, params,
+                                        f"forecasts {name} {start[:4]}"))
+    data = merge_chunks(parts)
+    path.write_text(json.dumps(data))
+    return data
 
 
 def build_forecast_hourly():

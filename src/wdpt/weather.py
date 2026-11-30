@@ -34,6 +34,29 @@ POINTS = {
 }
 
 
+def request_open_meteo(url, params, label):
+    """GET with retries: waits on rate limits (429), slow answers (timeouts), dropped connections and server errors."""
+    for attempt in range(1, 6):
+        print(f"  downloading {label} ...", flush=True)
+        try:
+            response = requests.get(url, params=params, timeout=180)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as error:
+            print(f"    no answer ({type(error).__name__}), attempt {attempt}/5, waiting 60 s", flush=True)
+            time.sleep(60)
+            continue
+        if response.status_code == 429 or response.status_code >= 500:
+            print(f"    server busy (HTTP {response.status_code}), attempt {attempt}/5, waiting 65 s", flush=True)
+            time.sleep(65)
+            continue
+        if response.status_code == 400:          # Open-Meteo explains the problem in the "reason" field
+            raise RuntimeError(f"Open-Meteo refused the request for {label}: {response.text}")
+        response.raise_for_status()
+        time.sleep(config.SECONDS_BETWEEN_WEATHER_CALLS)
+        return response.json()
+    raise RuntimeError(f"Open-Meteo request failed 5 times for {label}. Run the script again later; "
+                       "points already downloaded are kept.")
+
+
 def download_point(name):
     """Hourly ERA5 series for one point and the whole study period, cached in data/raw/open_meteo/."""
     path = config.DATA_RAW / "open_meteo" / f"era5_{name}.json"
@@ -44,19 +67,9 @@ def download_point(name):
     params = {"latitude": lat, "longitude": lon,
               "start_date": f"{config.START_YEAR}-01-01", "end_date": config.END_DATE,
               "hourly": ",".join(VARIABLES), "wind_speed_unit": "ms", "timezone": "UTC", "models": "era5"}
-    for attempt in range(5):
-        print(f"  downloading ERA5 {name} ...", flush=True)
-        response = requests.get(config.OPEN_METEO_ARCHIVE_URL, params=params, timeout=300)
-        if response.status_code == 429:          # a multi-year request counts as many calls on Open-Meteo
-            print("    rate limit reached, waiting 65 s", flush=True)
-            time.sleep(65)
-            continue
-        response.raise_for_status()
-        data = response.json()
-        path.write_text(json.dumps(data))
-        time.sleep(config.SECONDS_BETWEEN_WEATHER_CALLS)
-        return data
-    raise RuntimeError(f"Open-Meteo request failed 5 times for {name}")
+    data = request_open_meteo(config.OPEN_METEO_ARCHIVE_URL, params, f"ERA5 {name}")
+    path.write_text(json.dumps(data))
+    return data
 
 
 def point_to_frame(data, suffix=""):
