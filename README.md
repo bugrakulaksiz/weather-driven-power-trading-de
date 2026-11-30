@@ -15,7 +15,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | Phase | Content | Status |
 |---|---|---|
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
-| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis **and archived weather forecasts**; caching, quality checks, tests | ⏳ Next |
+| 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis **and archived weather forecasts**; caching, quality checks, tests | ⏳ In progress |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | Planned |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
@@ -48,10 +48,22 @@ All pilot figures: [`pilot/figures/`](pilot/figures/).
 
 ```
 pilot/       one-year pilot study (finished)
-src/wdpt/    project code, built phase by phase
+src/wdpt/    project code (package), built phase by phase
+scripts/     the steps of the project, run in order
 notebooks/   analysis notebooks
 tests/       automated tests
 figures/     figures of the full project
+```
+
+## How to run the project
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate        # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+pip install -e .              # installs the project package (src/wdpt)
+python scripts/01_download_energy.py
+python -m pytest              # automated checks
 ```
 
 ## How to run the pilot

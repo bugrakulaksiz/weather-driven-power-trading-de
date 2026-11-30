@@ -14,3 +14,6 @@ env/
 
 # Data files are downloaded by the scripts; they are not stored in the repository
 *.csv
+
+# Downloaded and processed data (re-created by the scripts)
+data/
