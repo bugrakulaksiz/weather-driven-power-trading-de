@@ -75,6 +75,13 @@ plausibility bounds; no solar generation in darkness. The forecast archive start
 | 2025 | 89.3 | 576 |
 | 2026 (Jan–Oct) | 114.0 | 474 |
 
+> [!NOTE]
+> **Meteorologist's note: measuring the weather where the power is made.** The wind index uses wind speed at 100 m,
+> the hub height of modern turbines, not the usual 10 m station wind, which is slowed down by the ground. Timing
+> matters too: Open-Meteo reports solar radiation as the mean of the previous hour, while power data are labelled at
+> the start of the hour, so radiation is shifted back by one hour. Without that shift the sun would seem to peak an
+> hour too late.
+
 **Weather explains renewable output, every year.** Correlation of the ERA5 wind index with German wind generation:
 0.89–0.93 in each year 2019–2026; solar index with solar generation: 0.98 in each year.
 
@@ -91,6 +98,13 @@ temperature was close to ERA5 until early 2025 and then about 1 °C warmer in ev
 behind it, not in the weather. A price model trained on 2024 and tested on 2025–2026 would see inputs that had shifted
 under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias about ±0.3 °C in every
 quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
+
+> [!NOTE]
+> **Meteorologist's note: two traps when judging a weather forecast.** First, ERA5 is produced with ECMWF's own
+> model, so an ECMWF forecast looks better against ERA5 than an independent model would (a family resemblance); the
+> fair test is against something measured, here the actual wind and solar generation. Second, a bias that jumps
+> suddenly and then stays, without following the seasons, is the signature of a change in the forecasting system,
+> not in the weather.
 
 ## 2. Market analysis: how the price is formed
 
@@ -162,6 +176,12 @@ a row. 2019–2026 had 23 such events (55 days).
   The sample is small, and ERA5 and the ECMWF forecast come from the same modelling system, so this is an upper bound
   on real-world skill.
 
+> [!NOTE]
+> **Meteorologist's note: why calm and dark come together in winter.** A Dunkelflaute is typically caused by a
+> slow-moving high-pressure system. The weak pressure gradient means little wind, and fog or low cloud trapped under the
+> temperature inversion blocks the already weak winter sun, often for several days. Such large, slow patterns are
+> among the easier situations for weather models, which helps explain why the forecast flagged 31 of 32 calm days.
+
 ![Dunkelflaute December 2024](figures/fig07_dunkelflaute_december_2024.png)
 ![Price by winter wind](figures/fig08_price_by_winter_wind.png)
 
@@ -204,6 +224,12 @@ walk-forward: each month of January 2025 – October 2026 is forecast by a model
   model expected calm days to be far more expensive than they turned out to be.
 - These extremes are where a trader makes or loses money, which is why the model also forecasts ranges, not only
   single values.
+
+> [!NOTE]
+> **Meteorologist's note: why the same wind error costs different amounts.** A turbine's output rises roughly with
+> the cube of the wind speed between about 3 m/s (cut-in) and about 12 m/s (rated power), and stays flat above. A 1
+> m/s forecast error therefore matters a lot at 7 m/s and hardly at all at 15 m/s. A gradient-boosting model can
+> learn this curved relationship; a straight-line model could not.
 
 **Forecasting a range instead of one number.** For every hour, three gradient-boosting models forecast the 10 %, 50 %
 and 90 % quantiles of the price (the 80 % range and the median), walk-forward like the point forecast. The raw ranges
@@ -260,6 +286,12 @@ limits and that no plan beats perfect foresight.
   on days with a change below 5 GW, 10–12 € more.
 - Simplifications: hourly prices (the auction has been quarter-hourly since October 2025), no influence of the
   battery on prices, day-ahead market only (no intraday or balancing markets), no investment costs.
+
+> [!NOTE]
+> **Meteorologist's note: persistence.** "Yesterday's prices" is the market version of the oldest benchmark in
+> weather forecasting, persistence: tomorrow will be like today. Persistence is hard to beat while the weather stays
+> the same and fails when a front passes, and that is exactly where the forecast earned its extra money (see the
+> figure on forecast value by wind change).
 
 **Using the forecast ranges: cautious planning.** The battery can plan as if buying costs more and selling earns
 less than the median forecast, moving towards the ends of the 80 % range (caution 0 = median, 1 = end of the range).
