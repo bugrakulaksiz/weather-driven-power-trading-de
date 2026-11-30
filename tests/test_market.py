@@ -35,3 +35,25 @@ def test_implied_cost_only_uses_hours_in_the_band():
     df = _two_years()
     s = market.implied_gas_cost(df, band=(35, 45))
     assert s.loc["2024-06"] == pytest.approx(2.0 * 40, abs=3)
+
+
+def _one_day():
+    idx = pd.date_range("2025-06-01 22:00", periods=24, freq="1h", tz="UTC", name="time_utc")   # local 00-23
+    df = dataset.add_calendar(pd.DataFrame(index=idx))
+    df["solar_gw"] = [0.0] * 8 + [10.0] * 8 + [0.0] * 8          # sun from 08 to 16 local
+    df["wind_gw"] = 5.0
+    df["price_eur_mwh"] = [100.0] * 8 + [-10.0] * 8 + [100.0] * 8  # negative while the sun shines
+    return df
+
+
+def test_capture_price_weights_by_generation():
+    c = market.capture_prices(_one_day()).iloc[0]
+    assert c["solar_capture_price"] == pytest.approx(-10)
+    assert c["wind_capture_price"] == pytest.approx(c["baseload_price"])
+    assert c["solar_pct_output_at_negative_price"] == pytest.approx(100)
+
+
+def test_negative_price_summary_counts_runs_and_timing():
+    s = market.negative_price_summary(_one_day()).iloc[0]
+    assert s["negative_hours"] == 8 and s["longest_run_h"] == 8
+    assert s["pct_between_10_and_17h"] == pytest.approx(75)       # 10-15 of 08-15

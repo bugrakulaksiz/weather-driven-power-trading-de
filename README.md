@@ -57,7 +57,7 @@ plausibility bounds; no solar generation in darkness. The forecast archive start
 | 2023 | 95.2 | 301 |
 | 2024 | 78.5 | 457 |
 | 2025 | 89.3 | 576 |
-| 2026 (Jan–Oct) | 114.0 | 475 |
+| 2026 (Jan–Oct) | 114.0 | 474 |
 
 **Weather explains renewable output, every year.** Correlation of the ERA5 wind index with German wind generation:
 0.89–0.93 in each year 2019–2026; solar index with solar generation: 0.98 in each year.
@@ -107,6 +107,29 @@ January–October of each year:
 
 ![Price change decomposition](figures/fig03_price_change_decomposition.png)
 
+**Negative prices became a solar-noon event.** Negative-price hours rose from 211 (2019) to 576 (2025) and 474 in
+January–October 2026. In 2019 only 36 % of them fell between 10:00 and 17:00 local time (many were windy nights); in
+2026, 92 %. In negative-price hours of 2026, solar averaged 36.9 GW (other hours 9.3 GW), Germany exported 9.6 GW, and
+pumped storage absorbed 5.0 GW, yet 2.7 GW of lignite kept running.
+
+![Negative prices by hour](figures/fig04_negative_prices_by_hour.png)
+
+**Solar earns less and less of the average price (cannibalisation).** The capture rate, the generation-weighted price
+a technology earned as a share of the year's mean price, fell for solar from 93 % (2019) to 52 % (2025) and 54 %
+(January–October 2026); in 2025 a quarter of all solar output (24 %) was produced at negative prices. Wind stayed at
+83–89 % in every year except 2022.
+
+![Capture rates](figures/fig05_capture_rates.png)
+
+**In 2026 even surplus hours became more expensive with gas.** In hours with less than 10 GW of residual load, the
+mean price used to hover around zero. From June 2026 it rose to 25–46 €/MWh as the implied cost of gas-fired power
+climbed (monthly correlation 0.59 since 2023), and the share of those hours with a negative price fell. One
+explanation consistent with the data: exports and storage value cheap midday power at the price it can be sold for
+later or abroad, and that price is set by gas. Checking this needs neighbouring prices and storage data (not yet in the
+project).
+
+![Low residual load price vs gas](figures/fig06_low_residual_price_vs_gas.png)
+
 ## Data
 
 | What | Source | License |
@@ -138,6 +161,7 @@ python scripts/02_download_weather_era5.py
 python scripts/03_download_weather_forecasts.py
 python scripts/04_build_dataset.py      # joins everything and runs the data quality checks
 python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
+python scripts/06_negative_prices_and_capture.py   # phase 2: negative prices, capture prices, low residual load
 python -m pytest              # automated checks
 ```
 

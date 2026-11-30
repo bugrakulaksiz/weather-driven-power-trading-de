@@ -20,6 +20,10 @@ POWER_COLUMNS = {
     "Fossil hard coal": "hard_coal_gw",
     "Fossil brown coal / lignite": "lignite_gw",
     "Nuclear": "nuclear_gw",
+    "Biomass": "biomass_gw",
+    "Hydro pumped storage": "pumped_storage_gen_gw",
+    "Hydro pumped storage consumption": "pumped_storage_use_gw",   # reported as negative; made positive below
+    "Cross border electricity trading": "net_import_gw",          # positive = Germany imports, negative = exports
 }
 
 _last_call = 0.0
@@ -88,6 +92,8 @@ def build_hourly(years):
     df.index.name = "time_utc"
     if "nuclear_gw" in df:
         df["nuclear_gw"] = df["nuclear_gw"].fillna(0)   # last German nuclear plants closed in April 2023
+    if "pumped_storage_use_gw" in df:
+        df["pumped_storage_use_gw"] = df["pumped_storage_use_gw"].abs()
     df["wind_gw"] = df["wind_onshore_gw"] + df["wind_offshore_gw"]
     df["residual_load_gw"] = df["load_gw"] - df["wind_gw"] - df["solar_gw"]
     return df
