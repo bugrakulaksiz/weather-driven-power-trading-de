@@ -51,3 +51,8 @@ BATTERY_POWER_MW = 1.0              # maximum charge or discharge rate
 BATTERY_ENERGY_MWH = 2.0            # usable storage (a "2-hour" battery)
 BATTERY_ROUND_TRIP_EFFICIENCY = 0.88  # share of the charged energy that comes back out
 BATTERY_COST_EUR_PER_MWH = 10.0     # wear cost per MWh discharged (degradation), so tiny spreads are not traded
+
+# Live forecast (GitHub Actions, every morning before the auction closes at 12:00 Berlin time)
+OPEN_METEO_FORECAST_URL = "https://api.open-meteo.com/v1/forecast"
+LIVE_DIR = ROOT / "live"
+LIVE_START_DATE = "2026-11-01"      # data after the published table, downloaded fresh on every run

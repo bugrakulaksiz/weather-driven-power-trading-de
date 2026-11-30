@@ -37,10 +37,11 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 
 - **Read:** the [project report](report/report.pdf) (PDF, 7 pages) summarises the methods and results.
 - **In the browser:** the Colab notebook reproduces the main results in about five minutes (button above).
+- **Live:** from 1 December 2026 the model forecasts the next day's prices every morning before the auction closes; the forecasts are committed with a time stamp and scored against the actual prices in [`live/`](live/README.md).
 - **On your computer:** the hourly table is published in [`data/published/`](data/published/), so the analysis runs
   without the slow downloads: `python scripts/00_use_published_data.py`, then the steps 05–12 (see
   [How to run the project](#how-to-run-the-project)).
-- Every push runs the 34 automated tests on GitHub Actions; they check, among other things, that no forecast uses
+- Every push runs the 37 automated tests on GitHub Actions; they check, among other things, that no forecast uses
   information from the future and that the battery never breaks its physical limits.
 
 ## 1. Data
@@ -335,6 +336,7 @@ scripts/          the steps of the project, run in order (00 = start from the pu
 notebooks/        Colab walkthrough
 report/           project report (PDF)
 tests/            automated tests (run on every push by .github/workflows/tests.yml)
+live/             daily live forecasts and their track record (.github/workflows/live_forecast.yml)
 figures/          figures of the full project
 data/published/   compressed hourly table (the downloaded and processed data are not stored)
 ```

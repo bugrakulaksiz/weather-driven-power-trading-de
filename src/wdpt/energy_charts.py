@@ -78,15 +78,15 @@ def to_hourly(df):
     return df.apply(pd.to_numeric, errors="coerce").resample("1h").mean()
 
 
-def build_hourly(years):
-    """Prices and generation for the given years as one hourly table."""
-    frames = []
-    for year in years:
-        price = prices_to_frame(download_year("price", {"bzn": config.BIDDING_ZONE}, year))
-        power = power_to_frame(download_year("public_power", {"country": config.COUNTRY}, year))
-        power = power[[c for c in POWER_COLUMNS if c in power.columns]].rename(columns=POWER_COLUMNS) / 1000
-        frames.append(to_hourly(price).join(to_hourly(power), how="outer"))
+def hourly_from_responses(price_data, power_data):
+    """One hourly table from one raw price response and one raw generation response."""
+    power = power_to_frame(power_data)
+    power = power[[c for c in POWER_COLUMNS if c in power.columns]].rename(columns=POWER_COLUMNS) / 1000
+    return to_hourly(prices_to_frame(price_data)).join(to_hourly(power), how="outer")
 
+
+def finish_table(frames):
+    """Join hourly pieces, remove floating-point noise and add the derived columns."""
     df = pd.concat(frames).sort_index()
     df = df[~df.index.duplicated()]
     # Averaging quarter-hours leaves floating-point noise (e.g. -1e-15 instead of 0) that differs between computers
@@ -102,3 +102,18 @@ def build_hourly(years):
     df["wind_gw"] = df["wind_onshore_gw"] + df["wind_offshore_gw"]
     df["residual_load_gw"] = df["load_gw"] - df["wind_gw"] - df["solar_gw"]
     return df
+
+
+def build_hourly(years):
+    """Prices and generation for the given years as one hourly table."""
+    frames = [hourly_from_responses(download_year("price", {"bzn": config.BIDDING_ZONE}, year),
+                                    download_year("public_power", {"country": config.COUNTRY}, year))
+              for year in years]
+    return finish_table(frames)
+
+
+def download_range(start, end):
+    """Prices and generation for a date range, straight from the API (no cache): used by the live forecast."""
+    price = _get("price", {"bzn": config.BIDDING_ZONE, "start": start, "end": end})
+    power = _get("public_power", {"country": config.COUNTRY, "start": start, "end": end})
+    return finish_table([hourly_from_responses(price, power)])

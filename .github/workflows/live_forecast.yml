@@ -1,0 +1,59 @@
+name: live forecast
+
+# Every morning before the day-ahead auction closes (12:00 Berlin time): forecast tomorrow's prices and score the
+# past forecasts. 08:17 UTC is 09:17 in winter and 10:17 in summer in Berlin. GitHub may start scheduled runs late,
+# so the script refuses to make a forecast after gate closure.
+on:
+  schedule:
+    - cron: "17 8 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Dry run: compute and print only, commit nothing"
+        type: boolean
+        default: true
+      now:
+        description: "Dry run only: pretend time in UTC, e.g. 2026-11-30 08:17 (empty = now)"
+        type: string
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: live-forecast
+  cancel-in-progress: false
+
+jobs:
+  forecast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install -r requirements.txt
+          pip install -e .
+      - name: Dry run
+        if: github.event_name == 'workflow_dispatch' && inputs.dry_run
+        run: |
+          if [ -n "${{ inputs.now }}" ]; then
+            python scripts/live_forecast.py --dry-run --now "${{ inputs.now }}"
+          else
+            python scripts/live_forecast.py --dry-run
+          fi
+      - name: Forecast and score
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        run: python scripts/live_forecast.py
+      - name: Commit
+        if: github.event_name == 'schedule' || !inputs.dry_run
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add live
+          if git diff --cached --quiet; then echo "nothing to commit"; exit 0; fi
+          git commit -m "Live forecast and scores, $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull --rebase && git push && break; sleep 10; done

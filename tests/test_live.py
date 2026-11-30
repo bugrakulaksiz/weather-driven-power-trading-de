@@ -1,0 +1,37 @@
+"""Checks for the live forecast bookkeeping (no internet needed)."""
+import pandas as pd
+
+from wdpt import live
+
+
+def test_gate_closure_is_noon_berlin_the_day_before():
+    assert live.gate_closure_utc("2027-01-15") == pd.Timestamp("2027-01-14 11:00", tz="UTC")   # winter, UTC+1
+    assert live.gate_closure_utc("2027-07-15") == pd.Timestamp("2027-07-14 10:00", tz="UTC")   # summer, UTC+2
+
+
+def test_delivery_days_follow_daylight_saving_time():
+    assert len(live.delivery_hours("2027-03-28")) == 23
+    assert len(live.delivery_hours("2027-10-31")) == 25
+    assert len(live.delivery_hours("2027-01-15")) == 24
+
+
+def _forecast_file(tmp_path, day, created, value=100.0):
+    hours = live.delivery_hours(day)
+    fc = pd.DataFrame({"forecast_eur_mwh": value, "low_80_eur_mwh": value - 20, "high_80_eur_mwh": value + 20,
+                       "naive_same_hour_yesterday": 50.0, "created_utc": created}, index=hours)
+    path = tmp_path / f"{day}.csv"
+    fc.to_csv(path)
+    return path
+
+
+def test_score_flags_late_forecasts_and_skips_undelivered_days(tmp_path):
+    on_time = _forecast_file(tmp_path, "2027-01-15", "2027-01-14 08:17")
+    late = _forecast_file(tmp_path, "2027-01-16", "2027-01-15 12:30")
+    future = _forecast_file(tmp_path, "2027-01-17", "2027-01-16 08:17")
+    index = live.delivery_hours("2027-01-15").append(live.delivery_hours("2027-01-16"))
+    actual = pd.Series(110.0, index=index)                        # no prices yet for the 17th
+    board = live.score([on_time, late, future], actual)
+    assert list(board["delivery_date"]) == ["2027-01-15", "2027-01-16"]
+    assert list(board["before_gate_closure"]) == [True, False]
+    assert board.loc[0, "mae_model"] == 10 and board.loc[0, "mae_naive"] == 60
+    assert board.loc[0, "inside_80_pct"] == 100

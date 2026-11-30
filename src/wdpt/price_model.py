@@ -35,15 +35,20 @@ def walk_forward(features, target, months, test_months, params=MODEL_PARAMS):
     the range they were trained on; learning the deviation from the recent level lets the forecast follow fuel price
     moves such as the 2026 gas price rise.
     """
-    level = features["price_level_7d"]
     preds = []
     for month in test_months:
         train = (months < month).to_numpy()
         test = (months == month).to_numpy()
-        model = HistGradientBoostingRegressor(**params)
-        model.fit(features[train], target[train] - level[train])
-        preds.append(pd.Series(model.predict(features[test]) + level[test].to_numpy(), index=features.index[test]))
+        preds.append(fit_predict(features[train], target[train], features[test], params))
     return pd.concat(preds)
+
+
+def fit_predict(train_features, train_target, test_features, params=MODEL_PARAMS):
+    """Train one model on the deviation from the 7-day price level and forecast the test rows."""
+    model = HistGradientBoostingRegressor(**params)
+    model.fit(train_features, train_target - train_features["price_level_7d"])
+    return pd.Series(model.predict(test_features) + test_features["price_level_7d"].to_numpy(),
+                     index=test_features.index)
 
 
 def errors(forecasts, actual):

@@ -107,3 +107,20 @@ def build_indices(frames):
 def build_era5_hourly():
     frames = {name: point_to_frame(download_point(name)) for name in POINTS}
     return build_indices(frames)
+
+
+def all_points_request(url, extra_params, label, suffix=""):
+    """One Open-Meteo request for all 15 points at once (comma-separated coordinates); returns the indices."""
+    names = list(POINTS)
+    params = {"latitude": ",".join(str(POINTS[n][0]) for n in names),
+              "longitude": ",".join(str(POINTS[n][1]) for n in names),
+              "wind_speed_unit": "ms", "timezone": "UTC", **extra_params}
+    data = request_open_meteo(url, params, label)
+    if isinstance(data, dict):                      # a single location comes back as one object
+        data = [data]
+    frames = {}
+    for name, part in zip(names, data):
+        hourly = {k.replace(f"_{extra_params.get('models', '')}", "") if extra_params.get("models") else k: v
+                  for k, v in part["hourly"].items()}
+        frames[name] = point_to_frame({"hourly": hourly}, suffix=suffix)
+    return build_indices(frames)
