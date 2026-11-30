@@ -66,6 +66,31 @@ def write_summary(board, df, tomorrow_file):
     (LIVE / "README.md").write_text("\n".join(lines), encoding="utf-8")
 
 
+def update_main_readme(board):
+    """Rewrite the live box at the top of the main README (between the LIVE-START and LIVE-END markers)."""
+    readme = config.ROOT / "README.md"
+    text = readme.read_text(encoding="utf-8")
+    start, end = "<!-- LIVE-START -->", "<!-- LIVE-END -->"
+    if start not in text or end not in text:
+        return
+    on_time = board[board["before_gate_closure"]] if len(board) else board
+    if len(on_time):
+        mae_m, mae_n = on_time["mae_model"].mean(), on_time["mae_naive"].mean()
+        body = (f"> **Live track record: {len(on_time)} days since {on_time['delivery_date'].min()}.** Every morning "
+                f"before the auction closes, the model forecasts the next day's prices and commits the forecast with a "
+                f"time stamp. So far: mean absolute error **{mae_m:.1f} €/MWh** against {mae_n:.1f} for the naive "
+                f"benchmark (**{100 * (1 - mae_m / mae_n):.0f} % lower**); the actual price fell inside the 80 % range "
+                f"in {on_time['inside_80_pct'].mean():.0f} % of hours. Updated daily, last delivery day scored: "
+                f"{on_time['delivery_date'].max()} ([details and chart](live/README.md)).")
+    else:
+        body = ("> **Live track record.** Since 1 December 2026 the model forecasts the next day's prices every morning "
+                "before the auction closes and commits each forecast with a time stamp; later runs score it against "
+                "the actual prices ([details](live/README.md)).")
+    before, rest = text.split(start, 1)
+    after = rest.split(end, 1)[1]
+    readme.write_text(before + start + "\n" + body + "\n" + end + after, encoding="utf-8")
+
+
 def plot_latest(files, actual, path):
     frames = [pd.read_csv(p, index_col="time_utc", parse_dates=True) for p in sorted(files)[-8:]]
     if not frames:
@@ -127,6 +152,7 @@ def main(now=None, dry_run=False):
     board.round(2).to_csv(LIVE / "scoreboard.csv", index=False)
     plot_latest(files, df["price_eur_mwh"], LIVE / "latest.png")
     write_summary(board, df, out if out.exists() else None)
+    update_main_readme(board)
     print(f"Scored days: {len(board)}")
 
 

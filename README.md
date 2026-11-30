@@ -1,14 +1,24 @@
 # Weather-Driven Power Trading: Germany
 
+*Turning weather forecasts into German power price forecasts, and price forecasts into euros.*
+
 [![tests](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/tests.yml/badge.svg)](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/tests.yml)
+[![live forecast](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/live_forecast.yml/badge.svg)](https://github.com/bugrakulaksiz/weather-driven-power-trading-de/actions/workflows/live_forecast.yml)
 [![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/bugrakulaksiz/weather-driven-power-trading-de/blob/main/notebooks/walkthrough.ipynb)
 
-**How much of the German electricity price does the weather explain, and can a trader turn day-ahead weather
-forecasts into money?**
+**[Report (PDF)](report/report.pdf) · [Live track record](live/README.md) · [Run it in Colab](https://colab.research.google.com/github/bugrakulaksiz/weather-driven-power-trading-de/blob/main/notebooks/walkthrough.ipynb) · [How it works](#1-data)**
 
-The project follows one chain from start to finish, with hourly data for Germany-Luxembourg from 2019 to October 2026:
+<!-- LIVE-START -->
+> **Live track record.** Since 1 December 2026 the model forecasts the next day's prices every morning before the auction closes and commits each forecast with a time stamp; later runs score it against the actual prices ([details](live/README.md)).
+<!-- LIVE-END -->
 
-**weather forecast → wind and solar generation → residual load → price forecast → battery trading decision → result in €**
+**In one paragraph.** Using only what is known before the day-ahead auction closes (a weather forecast made 48 hours
+ahead, recent prices and the calendar), the model forecasts tomorrow's hourly German power prices **29 % more
+accurately** than the standard naive benchmark, tested walk-forward over 22 months. A 1 MW / 2 MWh battery trading on
+these forecasts earns **92 % of the perfect-foresight profit**, about **€5,500 per MW per year more** than with
+yesterday's prices, and most of the extra comes on days when the wind changes.
+
+![Battery profit by strategy](figures/fig15_battery_profit_by_strategy.png)
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
@@ -30,8 +40,6 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 6. **In euros:** a 1 MW / 2 MWh battery planning with the forecast earns 92 % of the perfect-foresight profit, about
    5.5 k€ per year more than planning with yesterday's prices (9.5 k€ for a 4-hour battery). The extra comes mostly
    on days when the wind changes.
-
-![Battery profit by strategy](figures/fig15_battery_profit_by_strategy.png)
 
 ## Try it
 
