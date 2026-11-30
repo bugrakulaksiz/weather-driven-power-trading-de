@@ -35,5 +35,5 @@ FORECAST_LEAD = "previous_day1"
 # Which weather model's forecasts to use. "best_match" lets Open-Meteo combine models, and that mix changed in
 # early 2025 (day-ahead temperature jumped by about +1 deg C against ERA5 from one quarter to the next).
 # One fixed model keeps the inputs consistent between training and test periods: ECMWF IFS 0.25 deg,
-# archived from March 2024, no such jump (temperature bias within +-0.3 deg C every quarter).
+# archived from March 2024, no such jump (temperature bias about +-0.3 deg C every quarter).
 FORECAST_MODEL = "ecmwf_ifs025"

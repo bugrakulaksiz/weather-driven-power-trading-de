@@ -73,7 +73,7 @@ the weather that actually happened barely changes the picture (2024–2026):
 **Choosing the forecast model.** Open-Meteo's default ("best match") combines several weather models. Its day-ahead
 temperature was close to ERA5 until early 2025 and then about 1 °C warmer in every quarter: a change in the models
 behind it, not in the weather. A price model trained on 2024 and tested on 2025–2026 would see inputs that had shifted
-under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias within ±0.3 °C in every
+under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias about ±0.3 °C in every
 quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
 
 ## Data
