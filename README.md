@@ -312,6 +312,7 @@ python scripts/10_price_intervals.py    # phase 3: 80 % forecast ranges, calibra
 python scripts/11_battery_trading.py    # phase 4: battery trading on the forecasts, in €
 python scripts/12_battery_risk_and_sensitivity.py   # phase 4: cautious planning, sensitivity (about 3 min)
 python -m pytest              # automated checks
+update                        # Windows: get the latest version from GitHub (resets re-created figures, then git pull)
 ```
 
 ## How to run the pilot
