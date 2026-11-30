@@ -18,7 +18,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
-| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
+| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | ⏳ In progress |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
 
 ## Pilot study: Germany 2024
@@ -219,6 +219,36 @@ one to three months were tried and gave 75.7–78.0 % coverage; three months is 
 ![Forecast error by hour](figures/fig11_forecast_error_by_hour.png)
 ![Typical forecast week](figures/fig12_typical_forecast_week.png)
 
+## Phase 4 results: what the forecast is worth in euros (in progress)
+
+`scripts/11_battery_trading.py`
+
+**Setup.** A 1 MW / 2 MWh battery (round-trip efficiency 88 %, wear cost 10 €/MWh discharged; all in
+`src/wdpt/config.py`) trades in the day-ahead auction. Every day it plans when to charge and discharge from a price
+forecast made the day before, by solving a small mixed-integer optimisation (never charging and discharging in the
+same hour, empty at the start and end of each day), and is then paid the actual prices. Tests check the physical
+limits and that no plan beats perfect foresight.
+
+| Strategy (plan based on …) | Profit Nov 2025 – Oct 2026 | Profit 2025 | Share of perfect foresight (Jan 2025 – Oct 2026) | Loss-making days |
+|---|---|---|---|---|
+| Actual prices (perfect foresight, impossible) | 89.4 k€ | 77.5 k€ | 100 % | 0 % |
+| **The model's forecast** | **82.0 k€** | **70.6 k€** | **92 %** | 2.2 % |
+| Yesterday's prices | 76.4 k€ | 64.3 k€ | 85 % | 4.2 % |
+| A fixed clock rule (charge 12–14 h, discharge 18–20 h) | 52.9 k€ | 42.0 k€ | 59 % | 11.5 % |
+
+- The forecast is worth about **5,500–6,300 € per MW per year** more than planning with yesterday's prices
+  (+7 % in the last 12 months, +10 % in 2025), and it halves the number of loss-making days.
+- Yesterday's prices already earn 85 % of the maximum, because the daily price shape (cheap at noon, expensive in
+  the evening) repeats. The forecast earns its extra money when the weather changes: on days when daily wind
+  generation changed by more than 10 GW from the day before, it earned 24.7 € more per day than yesterday's prices;
+  on days with a change below 5 GW, 10–12 € more.
+- Simplifications: hourly prices (the auction has been quarter-hourly since October 2025), no influence of the
+  battery on prices, day-ahead market only (no intraday or balancing markets), no investment costs.
+
+![Battery profit by strategy](figures/fig15_battery_profit_by_strategy.png)
+![Forecast value by wind change](figures/fig16_forecast_value_by_wind_change.png)
+![Battery example day](figures/fig17_battery_example_day.png)
+
 ## Data
 
 | What | Source | License |
@@ -256,6 +286,7 @@ python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecas
 python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts vs naive benchmarks (2-3 min)
 python scripts/09_forecast_errors.py    # phase 3: where and when the forecast goes wrong
 python scripts/10_price_intervals.py    # phase 3: 80 % forecast ranges, calibrated (about 3 min)
+python scripts/11_battery_trading.py    # phase 4: battery trading on the forecasts, in €
 python -m pytest              # automated checks
 ```
 

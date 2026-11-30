@@ -45,3 +45,9 @@ PRICE_TEST_START = "2025-01"
 # (so the walk-forward starts 3 months before PRICE_TEST_START)
 INTERVAL_ALPHA = 0.2
 CALIBRATION_MONTHS = 3
+
+# Battery trading (phase 4). Assumptions for a typical grid-scale lithium-ion battery; all are changeable here.
+BATTERY_POWER_MW = 1.0              # maximum charge or discharge rate
+BATTERY_ENERGY_MWH = 2.0            # usable storage (a "2-hour" battery)
+BATTERY_ROUND_TRIP_EFFICIENCY = 0.88  # share of the charged energy that comes back out
+BATTERY_COST_EUR_PER_MWH = 10.0     # wear cost per MWh discharged (degradation), so tiny spreads are not traded
