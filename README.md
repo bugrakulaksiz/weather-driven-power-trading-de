@@ -35,6 +35,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 
 ## Try it
 
+- **Read:** the [project report](report/report.pdf) (PDF, 7 pages) summarises the methods and results.
 - **In the browser:** the Colab notebook reproduces the main results in about five minutes (button above).
 - **On your computer:** the hourly table is published in [`data/published/`](data/published/), so the analysis runs
   without the slow downloads: `python scripts/00_use_published_data.py`, then the steps 05–12 (see
@@ -315,7 +316,7 @@ All pilot figures: [`pilot/figures/`](pilot/figures/).
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in €; cautious planning with the forecast ranges; sensitivity to the battery assumptions | ✅ Done |
-| 5. Presentation | Colab notebook, automated tests (GitHub Actions), published data, final report | ⏳ In progress |
+| 5. Presentation | Colab notebook, automated tests (GitHub Actions), published data, project report | ✅ Done |
 
 ## Data
 
@@ -332,6 +333,7 @@ pilot/            one-year pilot study (2024)
 src/wdpt/         project code (package)
 scripts/          the steps of the project, run in order (00 = start from the published data)
 notebooks/        Colab walkthrough
+report/           project report (PDF)
 tests/            automated tests (run on every push by .github/workflows/tests.yml)
 figures/          figures of the full project
 data/published/   compressed hourly table (the downloaded and processed data are not stored)
