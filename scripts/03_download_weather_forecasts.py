@@ -3,6 +3,7 @@
 Run from the project folder:
     python scripts/03_download_weather_forecasts.py                        # model set in config (FORECAST_MODEL)
     python scripts/03_download_weather_forecasts.py --model ecmwf_ifs025   # one fixed model, for comparison
+    python scripts/03_download_weather_forecasts.py --lead previous_day2   # forecasts made 48 hours ahead
 Needs the outputs of steps 1 and 2 for the comparison. A first download takes about 15 minutes; later runs use the cache.
 """
 import argparse
@@ -15,12 +16,14 @@ from wdpt import config, dataset, forecasts, quality
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", default=config.FORECAST_MODEL)
-    model = parser.parse_args().model
+    parser.add_argument("--lead", default=config.FORECAST_LEAD, choices=["previous_day1", "previous_day2"])
+    args = parser.parse_args()
+    model, lead = args.model, args.lead
 
-    print(f"Open-Meteo Previous Runs ({config.FORECAST_LEAD}, model {model}): 15 points, "
+    print(f"Open-Meteo Previous Runs ({lead}, model {model}): 15 points, "
           f"{config.FORECAST_START_DATE} to {config.END_DATE}")
-    fc = forecasts.build_forecast_hourly(model)
-    out = forecasts.processed_file(model)
+    fc = forecasts.build_forecast_hourly(model, lead)
+    out = forecasts.processed_file(model, lead)
     out.parent.mkdir(parents=True, exist_ok=True)
     fc.to_csv(out)
     print(f"\nSaved {len(fc):,} hours to {out.relative_to(config.ROOT)}")
