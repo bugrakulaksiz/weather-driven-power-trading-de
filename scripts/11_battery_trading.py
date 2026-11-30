@@ -8,7 +8,8 @@ the actual prices. Strategies:
     naive_yesterday      plans with yesterday's prices (same hour)
     fixed_clock_rule     no forecast: charges 12:00-14:00, discharges 18:00-20:00 every day
 
-Run from the project folder:  python scripts/11_battery_trading.py   (needs steps 8 and 10; takes about 1 minute)
+Run from the project folder:  python scripts/11_battery_trading.py   (needs step 8; uses step 10 if it was run;
+takes about 1 minute)
 """
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
@@ -82,9 +83,10 @@ def plot_example_day(df_day, charge, discharge, path):
 
 def main():
     f = pd.read_csv(config.DATA_PROCESSED / "price_forecasts.csv", index_col="time_utc", parse_dates=True)
-    q = pd.read_csv(config.DATA_PROCESSED / "price_intervals.csv", index_col="time_utc", parse_dates=True)
+    intervals_file = config.DATA_PROCESSED / "price_intervals.csv"
+    q = pd.read_csv(intervals_file, index_col="time_utc", parse_dates=True) if intervals_file.exists() else None
     for frame in (f, q):
-        if frame.index.tz is None:
+        if frame is not None and frame.index.tz is None:
             frame.index = frame.index.tz_localize("UTC")
     local = f.index.tz_convert(config.LOCAL_TZ)
     dates = pd.Index(local.strftime("%Y-%m-%d"))
@@ -94,8 +96,9 @@ def main():
           f"wear cost {b.cost_eur_per_mwh} €/MWh discharged; {dates.nunique()} days")
 
     plans = {"perfect_foresight": actual, "model_forecast": f["model_weather_forecast"].to_numpy(),
-             "model_median": q["median"].reindex(f.index).to_numpy(),
              "naive_yesterday": f["same_hour_yesterday"].to_numpy()}
+    if q is not None:                       # the median of the probabilistic forecast (step 10), if available
+        plans["model_median"] = q["median"].reindex(f.index).to_numpy()
     daily = {}
     for name, plan in plans.items():
         print(f"  {LABELS[name]} ...", flush=True)

@@ -16,4 +16,6 @@ env/
 *.csv
 
 # Downloaded and processed data (re-created by the scripts)
-data/
+data/raw/
+data/processed/
+# data/published/ IS stored: a compressed copy of the final hourly table, so the analysis can run without downloads
