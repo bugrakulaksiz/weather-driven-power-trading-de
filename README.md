@@ -16,7 +16,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 |---|---|---|
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
-| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | Planned |
+| 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ⏳ In progress |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
@@ -76,6 +76,37 @@ behind it, not in the weather. A price model trained on 2024 and tested on 2025�
 under it. The project therefore uses one fixed model, ECMWF IFS 0.25° (temperature bias about ±0.3 °C in every
 quarter, wind index error 0.4 m/s), at the cost of starting in March 2024 instead of February.
 
+## Phase 2 results: how the price is formed (in progress)
+
+`scripts/05_merit_order.py`
+
+**The merit order holds every year, but its height moves with fuel costs.** The price rises with residual load in every
+year. In 2019, going from 20 to 60 GW of residual load raised the price from about 25 to 60 €/MWh; in 2022 the same
+step raised it from about 140 to 400 €/MWh.
+
+![Merit order by year](figures/fig01_merit_order_by_year.png)
+
+**What gas-fired power costs can be read from power prices alone.** In hours with 35–45 GW of residual load, gas plants
+usually set the price, so the monthly median price in those hours tracks fuel and CO2 costs with the weather held
+roughly fixed. It was about 40 €/MWh in 2019, peaked at 491 €/MWh in August 2022, settled at 100–120 €/MWh in
+2024–2025 and then doubled during 2026, from 102 €/MWh in February to 220 €/MWh in October. That matches the European
+gas price, which rose from about €28/MWh in January 2026 to near €96/MWh in late October after the closure of the
+Strait of Hormuz cut Europe off from Qatari LNG ([Euronews, 29 Oct 2026](https://www.euronews.com/2026/10/29/european-natural-gas-prices-soar-what-it-means-for-your-winter-bills)).
+
+![Implied cost of gas-fired power](figures/fig02_implied_gas_power_cost.png)
+
+**Year-to-year price changes come from costs, not from the weather.** The change in the mean price between two years
+splits exactly into a *curve shift* (the same residual load became more or less expensive: fuel and CO2 prices, plant
+fleet, neighbouring markets) and a *residual-load mix* effect (weather, demand, more wind and solar). Comparing
+January–October of each year:
+
+- 2021→2022: +163.5 €/MWh, of which +171.2 curve shift and −7.7 residual-load mix.
+- 2025→2026: +26.3 €/MWh, of which +36.8 curve shift and −10.5 residual-load mix.
+- 2019→2026: +76.1 €/MWh. More wind and solar pulled the mean price down by 21.4 €/MWh, but higher costs pushed it
+  up by 97.4 €/MWh.
+
+![Price change decomposition](figures/fig03_price_change_decomposition.png)
+
 ## Data
 
 | What | Source | License |
@@ -106,6 +137,7 @@ python scripts/01_download_energy.py
 python scripts/02_download_weather_era5.py
 python scripts/03_download_weather_forecasts.py
 python scripts/04_build_dataset.py      # joins everything and runs the data quality checks
+python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
 python -m pytest              # automated checks
 ```
 
