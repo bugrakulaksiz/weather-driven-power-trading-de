@@ -32,3 +32,6 @@ SECONDS_BETWEEN_WEATHER_CALLS = 25
 OPEN_METEO_PREVIOUS_RUNS_URL = "https://previous-runs-api.open-meteo.com/v1/forecast"
 FORECAST_START_DATE = "2024-01-01"
 FORECAST_LEAD = "previous_day1"
+# Which weather model's forecasts to use. "best_match" lets Open-Meteo pick and combine models,
+# which can change over time; a named model (e.g. "ecmwf_ifs025") keeps one model for the whole period.
+FORECAST_MODEL = "best_match"

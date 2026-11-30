@@ -8,7 +8,7 @@ The index is UTC. Local-time calendar columns are added because demand and price
 """
 import pandas as pd
 
-from . import config
+from . import config, forecasts
 
 
 def read_processed(name):
@@ -23,10 +23,10 @@ def add_calendar(df):
     df = df.copy()
     df["date_local"] = local.strftime("%Y-%m-%d")
     df["hour_local"] = local.hour
-    df["weekday_local"] = local.dayofweek          # 0 = Monday
+    df["weekday_local"] = local.day_of_week          # 0 = Monday
     df["month_local"] = local.month
     df["year_local"] = local.year
-    df["is_weekend"] = (local.dayofweek >= 5).astype(int)
+    df["is_weekend"] = (local.day_of_week >= 5).astype(int)
     return df
 
 
@@ -41,4 +41,4 @@ def join_sources(power, era5, forecast):
 def build_master():
     return join_sources(read_processed("power_hourly.csv"),
                         read_processed("weather_era5_hourly.csv"),
-                        read_processed("weather_forecast_hourly.csv"))
+                        read_processed(forecasts.processed_file().name))

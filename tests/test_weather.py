@@ -49,3 +49,13 @@ def test_forecast_years_are_split_and_joined_in_order():
     a = {"hourly": {"time": ["t1", "t2"], "x": [1, 2]}}
     b = {"hourly": {"time": ["t3"], "x": [3]}}
     assert forecasts.merge_chunks([a, b])["hourly"] == {"time": ["t1", "t2", "t3"], "x": [1, 2, 3]}
+
+
+def test_named_model_columns_are_renamed():
+    from unittest import mock
+    from wdpt import forecasts
+    times = [f"2025-06-01T{h:02d}:00" for h in range(2)]
+    raw = {"hourly": {"time": times, **{v + forecasts.SUFFIX + "_ecmwf_ifs025": [1, 2] for v in weather.VARIABLES}}}
+    with mock.patch.object(forecasts, "download_point", return_value=raw):
+        idx = forecasts.build_forecast_hourly("ecmwf_ifs025")
+    assert idx["temp_index"].iloc[0] == 1

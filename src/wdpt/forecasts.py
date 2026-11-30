@@ -35,9 +35,14 @@ def merge_chunks(parts):
     return merged
 
 
-def download_point(name):
+def cache_path(name, model):
+    tag = "" if model == "best_match" else f"{model}_"
+    return config.DATA_RAW / "open_meteo" / f"forecast_{config.FORECAST_LEAD}_{tag}{name}.json"
+
+
+def download_point(name, model=config.FORECAST_MODEL):
     """Hourly day-ahead forecasts for one point, downloaded year by year, cached in data/raw/open_meteo/."""
-    path = config.DATA_RAW / "open_meteo" / f"forecast_{config.FORECAST_LEAD}_{name}.json"
+    path = cache_path(name, model)
     if path.exists():
         return json.loads(path.read_text())
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -47,13 +52,25 @@ def download_point(name):
         params = {"latitude": lat, "longitude": lon, "start_date": start, "end_date": end,
                   "hourly": ",".join(v + SUFFIX for v in VARIABLES),
                   "wind_speed_unit": "ms", "timezone": "UTC"}
+        if model != "best_match":
+            params["models"] = model
         parts.append(request_open_meteo(config.OPEN_METEO_PREVIOUS_RUNS_URL, params,
-                                        f"forecasts {name} {start[:4]}"))
+                                        f"forecasts {model} {name} {start[:4]}"))
     data = merge_chunks(parts)
     path.write_text(json.dumps(data))
     return data
 
 
-def build_forecast_hourly():
-    frames = {name: point_to_frame(download_point(name), suffix=SUFFIX) for name in POINTS}
+def build_forecast_hourly(model=config.FORECAST_MODEL):
+    frames = {}
+    for name in POINTS:
+        data = download_point(name, model)
+        # with a named model Open-Meteo adds the model name to each variable, e.g. "..._previous_day1_ecmwf_ifs025"
+        if model != "best_match":
+            data = {"hourly": {k.replace(f"_{model}", ""): v for k, v in data["hourly"].items()}}
+        frames[name] = point_to_frame(data, suffix=SUFFIX)
     return build_indices(frames)
+
+
+def processed_file(model=config.FORECAST_MODEL):
+    return config.DATA_PROCESSED / f"weather_forecast_{model}_hourly.csv"
