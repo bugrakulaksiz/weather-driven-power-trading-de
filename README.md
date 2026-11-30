@@ -65,6 +65,7 @@ pip install -e .              # installs the project package (src/wdpt)
 python scripts/01_download_energy.py
 python scripts/02_download_weather_era5.py
 python scripts/03_download_weather_forecasts.py
+python scripts/04_build_dataset.py      # joins everything and runs the data quality checks
 python -m pytest              # automated checks
 ```
 
