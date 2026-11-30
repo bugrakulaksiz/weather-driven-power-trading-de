@@ -46,3 +46,24 @@ def test_fixed_rule_moves_the_energy_it_stores():
     charge, discharge = battery.fixed_clock_schedule(hours, B)
     assert discharge.sum() == pytest.approx(charge.sum() * B.round_trip_efficiency)
     assert abs(_state_of_charge(charge, discharge)[-1]) < 1e-9
+
+
+def test_cautious_prices_move_towards_the_ends_of_the_range():
+    median, low, high = np.array([100.0]), np.array([60.0]), np.array([180.0])
+    buy, sell = battery.cautious_prices(median, low, high, 0.0)
+    assert buy[0] == 100 and sell[0] == 100
+    buy, sell = battery.cautious_prices(median, low, high, 1.0)
+    assert buy[0] == 180 and sell[0] == 60                        # assume buying dear and selling cheap
+
+
+def test_full_caution_never_trades_on_a_spread_the_range_does_not_support():
+    median = np.r_[[50.0] * 12, [70.0] * 12]                        # median spread 20 €/MWh ...
+    low, high = median - 30, median + 30                             # ... but the range is ±30 €/MWh
+    buy, sell = battery.cautious_prices(median, low, high, 1.0)
+    charge, discharge = battery.plan_day(buy, B, sell)
+    assert charge.sum() == 0 and discharge.sum() == 0
+
+
+def test_risk_profile_counts_loss_days():
+    r = battery.risk_profile(pd.Series([100.0, -20.0, 50.0, 0.0]))
+    assert r["loss_making_days_pct"] == 25 and r["worst_day_eur"] == -20

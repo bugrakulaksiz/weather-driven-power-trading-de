@@ -8,7 +8,7 @@ The project follows one chain from start to finish:
 
 Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Samsun University (2027)
 
-> **Status:** work in progress. The pilot and phases 1–3 (data, market analysis, price forecasting) are finished; the project is being built phase by phase.
+> **Status:** phases 0–4 are finished (data, market analysis, price forecasting, battery trading); phase 5 (presentation) is next.
 
 ## Roadmap
 
@@ -18,7 +18,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
 | 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ✅ Done |
-| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | ⏳ In progress |
+| 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in €; cautious planning with the forecast ranges; sensitivity to the battery assumptions | ✅ Done |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
 
 ## Pilot study: Germany 2024
@@ -219,9 +219,9 @@ one to three months were tried and gave 75.7–78.0 % coverage; three months is 
 ![Forecast error by hour](figures/fig11_forecast_error_by_hour.png)
 ![Typical forecast week](figures/fig12_typical_forecast_week.png)
 
-## Phase 4 results: what the forecast is worth in euros (in progress)
+## Phase 4 results: what the forecast is worth in euros
 
-`scripts/11_battery_trading.py`
+`scripts/11_battery_trading.py`, `scripts/12_battery_risk_and_sensitivity.py`
 
 **Setup.** A 1 MW / 2 MWh battery (round-trip efficiency 88 %, wear cost 10 €/MWh discharged; all in
 `src/wdpt/config.py`) trades in the day-ahead auction. Every day it plans when to charge and discharge from a price
@@ -245,9 +245,32 @@ limits and that no plan beats perfect foresight.
 - Simplifications: hourly prices (the auction has been quarter-hourly since October 2025), no influence of the
   battery on prices, day-ahead market only (no intraday or balancing markets), no investment costs.
 
+**Using the forecast ranges: cautious planning.** The battery can plan as if buying costs more and selling earns
+less than the median forecast, moving towards the ends of the 80 % range (caution 0 = median, 1 = end of the range).
+
+| Caution | Profit Nov 2025 – Oct 2026 | Loss-making days | Worst day | Energy sold per day |
+|---|---|---|---|---|
+| 0 (median forecast) | 82.5 k€ | 2.2 % | −40 € | 2.85 MWh |
+| 0.25 | 81.2 k€ | 0.7 % | −17 € | 2.29 MWh |
+| 0.5 | 77.8 k€ | 0.9 % | −17 € | 1.85 MWh |
+| 1 | 60.0 k€ | 0 % | 0 € | 1.09 MWh |
+
+- In day-ahead trading the daily downside is small to begin with (the worst day lost 40 €), so the ranges are not
+  needed to avoid big losses. What a little caution buys is less wear: at caution 0.25 the battery sells 20 % less
+  energy for 1.5 % less profit, which pays off if degradation is more expensive than the assumed 10 €/MWh.
+
+**How much do the results depend on the battery assumptions?** Changing one assumption at a time, the model forecast
+always earned 89–94 % of perfect foresight and 2.7–9.5 k€ per year more than yesterday's prices. The extra value
+grows with storage duration (1-hour battery 2.7 k€, 4-hour battery 9.5 k€), because a longer battery has more
+hours to choose and so profits more from knowing which ones will be cheap and expensive. Efficiency (80–92 %) and
+wear cost (0–25 €/MWh) change total profit by −16 % to +12 % but the forecast's extra value hardly at all
+(5.3–5.9 k€).
+
 ![Battery profit by strategy](figures/fig15_battery_profit_by_strategy.png)
 ![Forecast value by wind change](figures/fig16_forecast_value_by_wind_change.png)
 ![Battery example day](figures/fig17_battery_example_day.png)
+![Cautious planning](figures/fig18_cautious_battery_planning.png)
+![Battery sensitivity](figures/fig19_battery_sensitivity.png)
 
 ## Data
 
@@ -287,6 +310,7 @@ python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts 
 python scripts/09_forecast_errors.py    # phase 3: where and when the forecast goes wrong
 python scripts/10_price_intervals.py    # phase 3: 80 % forecast ranges, calibrated (about 3 min)
 python scripts/11_battery_trading.py    # phase 4: battery trading on the forecasts, in €
+python scripts/12_battery_risk_and_sensitivity.py   # phase 4: cautious planning, sensitivity (about 3 min)
 python -m pytest              # automated checks
 ```
 

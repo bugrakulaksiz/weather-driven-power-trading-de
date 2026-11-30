@@ -34,15 +34,20 @@ class Battery:
         return self.round_trip_efficiency ** 0.5
 
 
-def plan_day(prices, battery=Battery()):
-    """Optimal hourly charge and discharge (MW) for one day, given the prices the plan is based on."""
+def plan_day(prices, battery=Battery(), sell_prices=None):
+    """Optimal hourly charge and discharge (MW) for one day, given the prices the plan is based on.
+
+    `prices` are the prices assumed for buying (charging). `sell_prices`, if given, are the prices assumed for selling
+    (discharging); a cautious trader can plan with a higher buying and a lower selling price than the median forecast.
+    """
     p = np.asarray(prices, dtype=float)
+    s = p if sell_prices is None else np.asarray(sell_prices, dtype=float)
     n = len(p)
     eta = battery.one_way_efficiency
     # variables: charge[0:n], discharge[n:2n], state of charge[2n:3n], is_charging[3n:4n] (0 or 1)
     c = np.zeros(4 * n)
     c[:n] = p                                    # buying energy costs money (we minimise, so signs are flipped)
-    c[n:2 * n] = -p + battery.cost_eur_per_mwh
+    c[n:2 * n] = -s + battery.cost_eur_per_mwh
     lb = np.zeros(4 * n)
     ub = np.r_[np.full(n, battery.power_mw), np.full(n, battery.power_mw), np.full(n, battery.energy_mwh), np.ones(n)]
     ub[3 * n - 1] = 0                            # empty at the end of the day
@@ -73,12 +78,14 @@ def plan_day(prices, battery=Battery()):
     return charge, discharge
 
 
-def backtest(plan_prices, actual_prices, dates, battery=Battery()):
-    """Plan every day on `plan_prices`, settle at `actual_prices`. Returns one row per day."""
+def backtest(plan_prices, actual_prices, dates, battery=Battery(), sell_plan_prices=None):
+    """Plan every day on `plan_prices` (and `sell_plan_prices` if given), settle at `actual_prices`.
+    Returns one row per day."""
     rows = {}
     for day, idx in pd.Series(np.arange(len(dates)), index=dates).groupby(level=0):
         pos = idx.to_numpy()
-        charge, discharge = plan_day(plan_prices[pos], battery)
+        sell = None if sell_plan_prices is None else sell_plan_prices[pos]
+        charge, discharge = plan_day(plan_prices[pos], battery, sell)
         actual = actual_prices[pos]
         revenue = float((actual * (discharge - charge)).sum())
         wear = float(battery.cost_eur_per_mwh * discharge.sum())
@@ -122,3 +129,23 @@ def summarise(daily_by_strategy, battery=Battery(), reference="perfect_foresight
             "loss_making_days_pct": 100 * (daily["profit_eur"] < 0).mean(),
         }
     return pd.DataFrame(rows).T
+
+
+def cautious_prices(median, low, high, caution):
+    """Prices for a cautious plan: assume buying costs more and selling earns less than the median forecast.
+
+    caution = 0: plan with the median (as before); caution = 1: buy at the high end and sell at the low end of the
+    80 % range, i.e. only trade when even a bad outcome is still profitable.
+    """
+    buy = median + caution * (high - median)
+    sell = median - caution * (median - low)
+    return buy, sell
+
+
+def risk_profile(daily_profit):
+    """Mean daily profit and how bad the bad days are."""
+    worst = daily_profit.nsmallest(max(1, int(round(0.05 * len(daily_profit)))))
+    return pd.Series({"mean_eur_per_day": daily_profit.mean(),
+                      "loss_making_days_pct": 100 * (daily_profit < 0).mean(),
+                      "worst_5pct_days_mean_eur": worst.mean(),
+                      "worst_day_eur": daily_profit.min()})
