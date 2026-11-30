@@ -8,6 +8,7 @@ TEXT = "#191919"
 TEXT_2 = "#666666"
 GRID = "#e6e6e6"
 BLUE = "#257de0"
+BLUE_LIGHT = "#93bff2"
 ORANGE = "#f47230"
 AQUA = "#00b894"
 CONTEXT_GRAY = "#c8c8c8"      # lines shown for context only

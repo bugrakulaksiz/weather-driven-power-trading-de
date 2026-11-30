@@ -37,3 +37,7 @@ FORECAST_LEAD = "previous_day1"
 # One fixed model keeps the inputs consistent between training and test periods: ECMWF IFS 0.25 deg,
 # archived from March 2024, no such jump (temperature bias about +-0.3 deg C every quarter).
 FORECAST_MODEL = "ecmwf_ifs025"
+
+# Price forecasting (phase 3): walk-forward test months. Training always uses only earlier months;
+# the first test month leaves about ten months of forecast-era data for the first training set.
+PRICE_TEST_START = "2025-01"

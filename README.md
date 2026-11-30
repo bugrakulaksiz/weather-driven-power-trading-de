@@ -17,7 +17,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 | 0. Setup + pilot | Repository structure; one-year pilot study (2024) | ✅ Done |
 | 1. Data | Prices, generation and load 2019–2026; ERA5 reanalysis (what happened) **and archived day-ahead weather forecasts** (what a trader knew); caching, quality checks, tests | ✅ Done |
 | 2. Market analysis | Merit order by year (incl. 2022 gas crisis), negative prices, solar capture price, Dunkelflaute events | ✅ Done |
-| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | Planned |
+| 3. Price forecasting | Only information available the day before; naive baselines; gradient boosting; probabilistic (interval) forecasts; walk-forward backtest | ⏳ In progress |
 | 4. Trading | Battery (1 MW / 2 MWh) arbitrage on the forecast vs perfect foresight and a naive rule, in € | Planned |
 | 5. Presentation | Colab notebook, automated tests (GitHub Actions), final report | Planned |
 
@@ -149,6 +149,38 @@ a row. 2019–2026 had 23 such events (55 days).
 ![Dunkelflaute December 2024](figures/fig07_dunkelflaute_december_2024.png)
 ![Price by winter wind](figures/fig08_price_by_winter_wind.png)
 
+## Phase 3 results: forecasting tomorrow's prices (in progress)
+
+`scripts/08_price_forecast.py`
+
+**Setup.** The day-ahead auction for day D closes at 12:00 on D-1, so every forecast may only use what is known then:
+prices up to D-1, actual load and generation up to D-2, the weather forecast for D and the calendar (incl. German
+public holidays). A test checks that changing prices on day D and later leaves the features of day D unchanged. The
+model is a gradient-boosting regressor that learns the deviation of the hourly price from the mean of the last
+7 days, so that it can follow fuel price moves it has not seen in training. It is tested walk-forward: each month of
+January 2025 – October 2026 is forecast by a model trained only on earlier months (training data start in March 2024,
+when the forecast archive starts).
+
+| Forecast (16,056 hours) | MAE (€/MWh) | RMSE (€/MWh) |
+|---|---|---|
+| Same hour yesterday (best naive benchmark) | 29.1 | 45.5 |
+| Same hour last week | 37.1 | 56.6 |
+| Model without weather | 28.3 | 41.0 |
+| **Model with day-ahead weather forecast** | **20.3** | **30.6** |
+| Model with the weather that actually happened (ERA5, not possible in practice) | 20.2 | 30.3 |
+
+- Weather is what makes the model work: without it, the model is barely better than "same hour yesterday"; with the
+  weather forecast its error is 30 % lower. It beats the naive forecast in 21 of 22 months.
+- Perfect knowledge of the weather at the 15 points would hardly help (20.2 vs 20.3). The remaining error is not
+  the weather forecast's fault; it comes from what 15 points and an hourly index cannot capture, and from the market
+  itself.
+- Caveat being checked next: the archived forecast for each hour was made 24 hours before that hour. For afternoon
+  and evening hours this is up to about 12 hours more recent than the forecast a trader has at 12:00 the day before.
+  The next step repeats the test with the forecast made 48 hours ahead.
+
+![Forecast error by model](figures/fig09_forecast_error_by_model.png)
+![Forecast error by month](figures/fig10_forecast_error_by_month.png)
+
 ## Data
 
 | What | Source | License |
@@ -182,6 +214,7 @@ python scripts/04_build_dataset.py      # joins everything and runs the data qua
 python scripts/05_merit_order.py        # phase 2: merit order, implied gas power cost, price change decomposition
 python scripts/06_negative_prices_and_capture.py   # phase 2: negative prices, capture prices, low residual load
 python scripts/07_dunkelflaute.py       # phase 2: Dunkelflaute events and forecast detection
+python scripts/08_price_forecast.py     # phase 3: walk-forward price forecasts vs naive benchmarks (2-3 min)
 python -m pytest              # automated checks
 ```
 
