@@ -4,8 +4,8 @@ Every morning, before the day-ahead auction closes at 12:00 Berlin time, a GitHu
 
 No delivery day has been scored yet.
 
-## Latest forecast: 2026-12-15
+## Latest forecast: 2026-12-16
 
-Mean 164.6 €/MWh; cheapest hour 04:00 (122.2 €/MWh), most expensive 18:00 (236.7 €/MWh). File: [`forecasts/2026-12-15.csv`](forecasts/2026-12-15.csv).
+Mean 108.3 €/MWh; cheapest hour 23:00 (69.0 €/MWh), most expensive 17:00 (155.2 €/MWh). File: [`forecasts/2026-12-16.csv`](forecasts/2026-12-16.csv).
 
 Method: see the main [README](../README.md), section 3. Data: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de, Open-Meteo.com (ECMWF IFS); CC BY 4.0.
