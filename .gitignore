@@ -23,3 +23,4 @@ data/processed/
 # The live forecasts and their scores ARE stored: they are the time-stamped track record
 !live/forecasts/*.csv
 !live/scoreboard.csv
+!live/data/*.csv

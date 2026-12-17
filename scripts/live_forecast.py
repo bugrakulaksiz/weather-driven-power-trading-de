@@ -125,7 +125,7 @@ def main(now=None, dry_run=False):
     FORECASTS.mkdir(parents=True, exist_ok=True)
     print(f"Now {now:%Y-%m-%d %H:%M} UTC")
 
-    market = energy_charts.download_range(config.LIVE_START_DATE, after)
+    market = live.market_with_cache(after)
     wx = live.weather_48h(config.LIVE_START_DATE,
                           (pd.Timestamp(after) + pd.Timedelta(days=1)).strftime("%Y-%m-%d"))
     tomorrow_known = bool(market["price_eur_mwh"].reindex(live.delivery_hours(tomorrow)).notna().all())

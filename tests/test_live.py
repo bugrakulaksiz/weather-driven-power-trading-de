@@ -45,3 +45,23 @@ def test_target_day_is_tomorrow_before_gate_closure_and_then_the_day_after():
     assert live.choose_target(after_gate, tomorrow_prices_known=False) is None
     assert live.choose_target(after_gate, tomorrow_prices_known=True) == "2027-01-16"
     assert live.choose_target(evening, tomorrow_prices_known=True) == "2027-01-16"   # local date is already the 15th
+
+
+def test_market_cache_downloads_only_the_last_days(tmp_path, monkeypatch):
+    from wdpt import config
+    monkeypatch.setattr(config, "LIVE_DIR", tmp_path)
+    calls = []
+
+    def fake_download(start, end):
+        calls.append((start, end))
+        idx = pd.date_range(pd.Timestamp(start).tz_localize("Europe/Berlin"),
+                            (pd.Timestamp(end) + pd.Timedelta(days=1)).tz_localize("Europe/Berlin"),
+                            freq="1h", inclusive="left").tz_convert("UTC").rename("time_utc")
+        return pd.DataFrame({"price_eur_mwh": 1.0}, index=idx)
+
+    first = live.market_with_cache("2026-11-20", fake_download)
+    assert calls[0][0] == config.LIVE_START_DATE and len(calls) == 2           # two 14-day pieces
+    calls.clear()
+    second = live.market_with_cache("2026-11-22", fake_download)
+    assert calls == [("2026-11-17", "2026-11-22")]                            # only the last few days
+    assert second.index.is_unique and second.index.max() > first.index.max()

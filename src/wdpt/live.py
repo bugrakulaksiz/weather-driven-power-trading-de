@@ -59,6 +59,32 @@ def published_table():
     return dataset.read_processed("master_hourly.csv")
 
 
+def market_with_cache(end, download=None):
+    """Recent prices and generation, kept in live/data/market_hourly.csv so that each run only downloads the last
+    few days (Energy-Charts answers small requests much faster). The stored file is also a record of the inputs."""
+    download = download or energy_charts.download_range
+    path = config.LIVE_DIR / "data" / "market_hourly.csv"
+    cached = None
+    if path.exists():
+        cached = pd.read_csv(path, index_col="time_utc", parse_dates=True)
+        if cached.index.tz is None:
+            cached.index = cached.index.tz_localize("UTC")
+    if cached is None or cached.empty:
+        starts = pd.date_range(config.LIVE_START_DATE, end, freq="14D")
+    else:
+        last_day = cached.index.max().tz_convert(config.LOCAL_TZ).normalize().tz_localize(None)
+        starts = pd.date_range(last_day - pd.Timedelta(days=3), end, freq="14D")
+    pieces = [] if cached is None else [cached]
+    for s in starts:
+        e = min(s + pd.Timedelta(days=13), pd.Timestamp(end))
+        pieces.append(download(s.strftime("%Y-%m-%d"), e.strftime("%Y-%m-%d")))
+    market = pd.concat(pieces)
+    market = market[~market.index.duplicated(keep="last")].sort_index()
+    path.parent.mkdir(parents=True, exist_ok=True)
+    market.to_csv(path)
+    return market
+
+
 def weather_48h(start, end):
     """Weather indices forecast 48 hours before each hour, for all 15 points in one request."""
     suffix = "_previous_day2"
