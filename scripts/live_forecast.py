@@ -1,8 +1,8 @@
 """Live forecast: tomorrow's hourly day-ahead prices for Germany-Luxembourg, made before the auction closes.
 
-Runs every morning on GitHub Actions (.github/workflows/live_forecast.yml) and can also be run by hand:
+Runs every three hours on GitHub Actions (.github/workflows/live_forecast.yml) and can also be run by hand:
     python scripts/live_forecast.py
-It (1) downloads recent prices, generation and weather forecasts, (2) writes tomorrow's forecast to
+It (1) downloads recent prices, generation and weather forecasts, (2) writes the forecast for the next open delivery day to
 live/forecasts/<date>.csv, unless a forecast for that day already exists (forecasts are never revised), and
 (3) scores all past forecasts against the actual prices in live/scoreboard.csv and live/README.md.
 """
@@ -22,7 +22,7 @@ def fill_missing_weather(wx, delivery_date):
     if not missing.any():
         return wx, "ECMWF IFS forecast made 48 h before each hour"
     current = weather.all_points_request(config.OPEN_METEO_FORECAST_URL,
-                                         {"forecast_days": 3, "models": config.FORECAST_MODEL,
+                                         {"forecast_days": 4, "models": config.FORECAST_MODEL,
                                           "hourly": ",".join(weather.VARIABLES)}, "current weather forecast")
     wx = wx.combine_first(current[live.WEATHER_COLS])
     return wx, f"ECMWF IFS, 48 h ahead; {int(missing.sum())} hours from the current forecast"
@@ -31,10 +31,11 @@ def fill_missing_weather(wx, delivery_date):
 def write_summary(board, df, tomorrow_file):
     on_time = board[board["before_gate_closure"]] if len(board) else board
     lines = ["# Live forecasts", "",
-             "Every morning, before the day-ahead auction closes at 12:00 Berlin time, a GitHub Actions job forecasts "
-             "the next day's 24 hourly prices for Germany-Luxembourg with the project's model and commits the "
-             "forecast here. The commit time proves that the forecast was made before the prices were known; "
-             "forecasts are never changed afterwards. Each later run scores them against the actual prices.", ""]
+             "A GitHub Actions job forecasts the hourly day-ahead prices for Germany-Luxembourg with the project's "
+             "model, one delivery day at a time, always before that day's auction closes (12:00 Berlin time on the "
+             "day before), and commits each forecast here. The commit time and the `created_utc` column prove that "
+             "the forecast was made before the prices were known; forecasts are never changed afterwards. Later "
+             "runs score them against the actual prices.", ""]
     if len(on_time):
         mae_m, mae_n = on_time["mae_model"].mean(), on_time["mae_naive"].mean()
         lines += ["## Track record", "",
@@ -76,16 +77,16 @@ def update_main_readme(board):
     on_time = board[board["before_gate_closure"]] if len(board) else board
     if len(on_time):
         mae_m, mae_n = on_time["mae_model"].mean(), on_time["mae_naive"].mean()
-        body = (f"> **Live track record: {len(on_time)} days since {on_time['delivery_date'].min()}.** Every morning "
-                f"before the auction closes, the model forecasts the next day's prices and commits the forecast with a "
+        body = (f"> **Live track record: {len(on_time)} days since {on_time['delivery_date'].min()}.** Before each "
+                f"day's auction closes, the model forecasts that day's prices and commits the forecast with a "
                 f"time stamp. So far: mean absolute error **{mae_m:.1f} €/MWh** against {mae_n:.1f} for the naive "
                 f"benchmark (**{100 * (1 - mae_m / mae_n):.0f} % lower**); the actual price fell inside the 80 % range "
                 f"in {on_time['inside_80_pct'].mean():.0f} % of hours. Updated daily, last delivery day scored: "
                 f"{on_time['delivery_date'].max()} ([details and chart](live/README.md)).")
     else:
-        body = ("> **Live track record.** Since 1 December 2026 the model forecasts the next day's prices every morning "
-                "before the auction closes and commits each forecast with a time stamp; later runs score it against "
-                "the actual prices ([details](live/README.md)).")
+        body = ("> **Live track record.** The model forecasts each day's prices before the auction closes and commits "
+                "each forecast with a time stamp; later runs score it against the actual prices "
+                "([details](live/README.md)).")
     before, rest = text.split(start, 1)
     after = rest.split(end, 1)[1]
     readme.write_text(before + start + "\n" + body + "\n" + end + after, encoding="utf-8")
@@ -119,39 +120,55 @@ def main(now=None, dry_run=False):
     """dry_run: compute and print, but write nothing (for testing; then `now` may be set to any time)."""
     now = pd.Timestamp.now(tz="UTC") if now is None else pd.Timestamp(now)
     today = now.tz_convert(config.LOCAL_TZ).normalize().tz_localize(None)
-    delivery = (today + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    tomorrow = (today + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     after = (today + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
     FORECASTS.mkdir(parents=True, exist_ok=True)
-    out = FORECASTS / f"{delivery}.csv"
-    print(f"Now {now:%Y-%m-%d %H:%M} UTC; delivery day {delivery}; gate closure {live.gate_closure_utc(delivery)}")
+    print(f"Now {now:%Y-%m-%d %H:%M} UTC")
 
-    market = energy_charts.download_range(config.LIVE_START_DATE, delivery)
-    wx = live.weather_48h(config.LIVE_START_DATE, after)
+    market = energy_charts.download_range(config.LIVE_START_DATE, after)
+    wx = live.weather_48h(config.LIVE_START_DATE,
+                          (pd.Timestamp(after) + pd.Timedelta(days=1)).strftime("%Y-%m-%d"))
+    tomorrow_known = bool(market["price_eur_mwh"].reindex(live.delivery_hours(tomorrow)).notna().all())
+    target = live.choose_target(now, tomorrow_known)
+    if target is None:
+        print("Tomorrow's auction has closed but its prices are not published yet; no forecast this time.")
+        delivery = tomorrow
+    else:
+        delivery = target
+    print(f"Delivery day {delivery}; gate closure {live.gate_closure_utc(delivery)}")
     wx, source = fill_missing_weather(wx, delivery)
     until = live.delivery_hours(delivery)[-1] + pd.Timedelta(hours=1)
     df = live.combine(live.published_table(), market, wx, until)
 
-    if out.exists():
+    out = FORECASTS / f"{delivery}.csv"
+    new_forecast = False
+    if target is None:
+        pass
+    elif out.exists():
         print(f"A forecast for {delivery} already exists; it is not changed.")
-    elif now >= live.gate_closure_utc(delivery):
-        print("The auction for tomorrow has already closed; no forecast is made.")
     else:
         fc, cal = live.forecast_day(df, delivery)
         fc["created_utc"] = now.strftime("%Y-%m-%d %H:%M")
         fc["weather"] = source
+        print(fc[["local_time", "forecast_eur_mwh", "low_80_eur_mwh", "high_80_eur_mwh"]].to_string(index=False))
         if dry_run:
             print("DRY RUN - nothing is written")
-            print(fc[["local_time", "forecast_eur_mwh", "low_80_eur_mwh", "high_80_eur_mwh"]].to_string(index=False))
             return
         fc.to_csv(out)
+        new_forecast = True
         print(f"Forecast written to live/forecasts/{out.name} (range calibrated on {', '.join(cal)})")
-        print(fc[["local_time", "forecast_eur_mwh", "low_80_eur_mwh", "high_80_eur_mwh"]].to_string(index=False))
 
     files = sorted(FORECASTS.glob("*.csv"))
     board = live.score(files, df["price_eur_mwh"])
-    board.round(2).to_csv(LIVE / "scoreboard.csv", index=False)
+    board_file = LIVE / "scoreboard.csv"
+    lines = board_file.read_text().strip().splitlines() if board_file.exists() else None
+    old_days = None if lines is None else max(0, len(lines) - 1)        # rows below the header
+    if not new_forecast and old_days == len(board):
+        print(f"Nothing new to score ({len(board)} days); outputs unchanged.")
+        return
+    board.round(2).to_csv(board_file, index=False)
     plot_latest(files, df["price_eur_mwh"], LIVE / "latest.png")
-    write_summary(board, df, out if out.exists() else None)
+    write_summary(board, df, files[-1] if files else None)
     update_main_readme(board)
     print(f"Scored days: {len(board)}")
 

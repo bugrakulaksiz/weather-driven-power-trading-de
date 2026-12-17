@@ -29,6 +29,19 @@ def gate_closure_utc(delivery_date):
     return local.tz_localize(config.LOCAL_TZ).tz_convert("UTC")
 
 
+def choose_target(now, tomorrow_prices_known):
+    """The delivery day to forecast now: tomorrow while its auction is still open; after it has closed, the day
+    after tomorrow as soon as tomorrow's prices are published (they are needed as "yesterday's prices"). None in
+    the short gap between the two. Scheduled runs on GitHub can start hours late, so this keeps every run useful."""
+    today = pd.Timestamp(now).tz_convert(config.LOCAL_TZ).normalize().tz_localize(None)
+    tomorrow = (today + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    if pd.Timestamp(now) < gate_closure_utc(tomorrow):
+        return tomorrow
+    if tomorrow_prices_known:
+        return (today + pd.Timedelta(days=2)).strftime("%Y-%m-%d")
+    return None
+
+
 def delivery_hours(delivery_date):
     """The UTC hours of one local delivery day (23, 24 or 25 of them)."""
     start = pd.Timestamp(delivery_date).tz_localize(config.LOCAL_TZ)

@@ -37,7 +37,13 @@ def _get(endpoint, params):
         if wait > 0:
             time.sleep(wait)
         _last_call = time.time()
-        response = requests.get(f"{config.ENERGY_CHARTS_URL}/{endpoint}", params=params, timeout=300)
+        try:
+            response = requests.get(f"{config.ENERGY_CHARTS_URL}/{endpoint}", params=params, timeout=120)
+        except (requests.exceptions.Timeout, requests.exceptions.ConnectionError) as error:
+            print(f"    no answer from Energy-Charts ({type(error).__name__}), attempt {attempt + 1}/5, "
+                  f"waiting 60 s", flush=True)
+            time.sleep(60)
+            continue
         if response.status_code == 429:
             pause = int(response.headers.get("Retry-After", 60))
             print(f"    rate limit reached, waiting {pause} s", flush=True)

@@ -9,7 +9,7 @@
 **[Report (PDF)](report/report.pdf) · [Live track record](live/README.md) · [Run it in Colab](https://colab.research.google.com/github/bugrakulaksiz/weather-driven-power-trading-de/blob/main/notebooks/walkthrough.ipynb) · [How it works](#1-data)**
 
 <!-- LIVE-START -->
-> **Live track record.** Since 1 December 2026 the model forecasts the next day's prices every morning before the auction closes and commits each forecast with a time stamp; later runs score it against the actual prices ([details](live/README.md)).
+> **Live track record.** The model forecasts each day's prices before the auction closes and commits each forecast with a time stamp; later runs score it against the actual prices ([details](live/README.md)).
 <!-- LIVE-END -->
 
 **In one paragraph.** Using only what is known before the day-ahead auction closes (a weather forecast made 48 hours
@@ -45,7 +45,7 @@ Author: Buğra Kulaksız, BSc Climate Science and Meteorological Engineering, Sa
 
 - **Read:** the [project report](report/report.pdf) (PDF, 7 pages) summarises the methods and results.
 - **In the browser:** the Colab notebook reproduces the main results in about five minutes (button above).
-- **Live:** from 1 December 2026 the model forecasts the next day's prices every morning before the auction closes; the forecasts are committed with a time stamp and scored against the actual prices in [`live/`](live/README.md).
+- **Live:** the model forecasts each day's prices before the auction closes; the forecasts are committed with a time stamp and scored against the actual prices in [`live/`](live/README.md).
 - **On your computer:** the hourly table is published in [`data/published/`](data/published/), so the analysis runs
   without the slow downloads: `python scripts/00_use_published_data.py`, then the steps 05–12 (see
   [How to run the project](#how-to-run-the-project)).

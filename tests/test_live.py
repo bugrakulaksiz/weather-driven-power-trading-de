@@ -35,3 +35,13 @@ def test_score_flags_late_forecasts_and_skips_undelivered_days(tmp_path):
     assert list(board["before_gate_closure"]) == [True, False]
     assert board.loc[0, "mae_model"] == 10 and board.loc[0, "mae_naive"] == 60
     assert board.loc[0, "inside_80_pct"] == 100
+
+
+def test_target_day_is_tomorrow_before_gate_closure_and_then_the_day_after():
+    before = pd.Timestamp("2027-01-14 09:00", tz="UTC")              # 10:00 Berlin
+    after_gate = pd.Timestamp("2027-01-14 11:30", tz="UTC")          # 12:30 Berlin
+    evening = pd.Timestamp("2027-01-14 23:30", tz="UTC")             # 00:30 Berlin on the 15th
+    assert live.choose_target(before, tomorrow_prices_known=False) == "2027-01-15"
+    assert live.choose_target(after_gate, tomorrow_prices_known=False) is None
+    assert live.choose_target(after_gate, tomorrow_prices_known=True) == "2027-01-16"
+    assert live.choose_target(evening, tomorrow_prices_known=True) == "2027-01-16"   # local date is already the 15th

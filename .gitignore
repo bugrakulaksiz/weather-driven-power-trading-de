@@ -19,3 +19,7 @@ env/
 data/raw/
 data/processed/
 # data/published/ IS stored: a compressed copy of the final hourly table, so the analysis can run without downloads
+
+# The live forecasts and their scores ARE stored: they are the time-stamped track record
+!live/forecasts/*.csv
+!live/scoreboard.csv

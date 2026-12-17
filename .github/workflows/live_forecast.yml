@@ -1,11 +1,12 @@
 name: live forecast
 
-# Every morning before the day-ahead auction closes (12:00 Berlin time): forecast tomorrow's prices and score the
-# past forecasts. 08:17 UTC is 09:17 in winter and 10:17 in summer in Berlin. GitHub may start scheduled runs late,
-# so the script refuses to make a forecast after gate closure.
+# Every three hours: forecast the next delivery day whose auction is still open (tomorrow before 12:00 Berlin time,
+# otherwise the day after tomorrow once tomorrow's prices are published) and score the past forecasts. GitHub often
+# starts scheduled runs hours late; running often and choosing the target day at run time keeps every day covered.
+# Each day is forecast only once and never changed.
 on:
   schedule:
-    - cron: "17 8 * * *"
+    - cron: "17 */3 * * *"
   workflow_dispatch:
     inputs:
       dry_run:
