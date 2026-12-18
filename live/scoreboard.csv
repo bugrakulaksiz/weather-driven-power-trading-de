@@ -1,1 +1,2 @@
-
+delivery_date,created_utc,before_gate_closure,mae_model,mae_naive,inside_80_pct,range_width,mean_price
+2026-12-19,2026-12-17 22:07,True,18.62,30.15,100.0,112.62,132.08
