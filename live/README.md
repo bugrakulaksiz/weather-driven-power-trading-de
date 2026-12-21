@@ -6,7 +6,7 @@ A GitHub Actions job forecasts the hourly day-ahead prices for Germany-Luxembour
 
 | Days scored | MAE model (€/MWh) | MAE naive: same hour yesterday | Improvement | Hours inside the 80 % range |
 |---|---|---|---|---|
-| 3 (from 2026-12-19) | 41.1 | 33.3 | -24 % | 100 % |
+| 4 (from 2026-12-19) | 40.4 | 29.5 | -37 % | 100 % |
 
 ![Latest forecasts](latest.png)
 
@@ -14,12 +14,13 @@ A GitHub Actions job forecasts the hourly day-ahead prices for Germany-Luxembour
 
 | Delivery day | Made (UTC) | MAE model | MAE naive | Inside 80 % range | Mean price |
 |---|---|---|---|---|---|
+| 2026-12-22 | 2026-12-20 12:19 | 38.1 | 18.0 | 100 % | 181.1 |
 | 2026-12-21 | 2026-12-19 15:02 | 86.1 | 19.7 | 100 % | 197.8 |
 | 2026-12-20 | 2026-12-18 12:48 | 18.7 | 50.0 | 100 % | 182.1 |
 | 2026-12-19 | 2026-12-17 22:07 | 18.6 | 30.2 | 100 % | 132.1 |
 
-## Latest forecast: 2026-12-22
+## Latest forecast: 2026-12-23
 
-Mean 219.2 €/MWh; cheapest hour 04:00 (156.6 €/MWh), most expensive 16:00 (305.0 €/MWh). File: [`forecasts/2026-12-22.csv`](forecasts/2026-12-22.csv).
+Mean 129.0 €/MWh; cheapest hour 23:00 (65.9 €/MWh), most expensive 08:00 (178.1 €/MWh). File: [`forecasts/2026-12-23.csv`](forecasts/2026-12-23.csv).
 
 Method: see the main [README](../README.md), section 3. Data: Energy-Charts.info (Fraunhofer ISE), Bundesnetzagentur | SMARD.de, Open-Meteo.com (ECMWF IFS); CC BY 4.0.
