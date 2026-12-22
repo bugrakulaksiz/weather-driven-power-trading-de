@@ -9,7 +9,7 @@
 **[Report (PDF)](report/report.pdf) · [Live track record](live/README.md) · [Run it in Colab](https://colab.research.google.com/github/bugrakulaksiz/weather-driven-power-trading-de/blob/main/notebooks/walkthrough.ipynb) · [How it works](#1-data)**
 
 <!-- LIVE-START -->
-> **Live track record: 4 days since 2026-12-19.** Before each day's auction closes, the model forecasts that day's prices and commits the forecast with a time stamp. So far: mean absolute error **40.4 €/MWh** against 29.5 for the naive benchmark (**-37 % lower**); the actual price fell inside the 80 % range in 100 % of hours. Updated daily, last delivery day scored: 2026-12-22 ([details and chart](live/README.md)).
+> **Live track record: 5 days since 2026-12-19.** Before each day's auction closes, the model forecasts that day's prices and commits the forecast with a time stamp. So far: mean absolute error **36.4 €/MWh** against 32.0 for the naive benchmark (**-14 % lower**); the actual price fell inside the 80 % range in 100 % of hours. Updated daily, last delivery day scored: 2026-12-23 ([details and chart](live/README.md)).
 <!-- LIVE-END -->
 
 **In one paragraph.** Using only what is known before the day-ahead auction closes (a weather forecast made 48 hours
